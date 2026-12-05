@@ -7,6 +7,53 @@ import type {
   University,
 } from './types';
 
+
+
+/**
+ * Expansion roadmap: institutions and programmes students commonly search for.
+ * These entries are intentionally marked planned until subject-level syllabi and
+ * original notes are reviewed. They are not claims of institutional affiliation.
+ */
+export const EXPANDED_UNIVERSITIES: University[] = [
+  { id: 'uni-iitb', slug: 'iit-bombay', name: 'Indian Institute of Technology Bombay', shortName: 'IIT Bombay', type: 'technical-university', state: 'Maharashtra', city: 'Mumbai', status: 'planned', description: 'Planned reference coverage for undergraduate engineering, science, design, and postgraduate technology pathways. StudySphere is independent and not affiliated with IIT Bombay.', officialDomain: 'iitb.ac.in' },
+  { id: 'uni-iitd', slug: 'iit-delhi', name: 'Indian Institute of Technology Delhi', shortName: 'IIT Delhi', type: 'technical-university', state: 'Delhi', city: 'New Delhi', status: 'planned', description: 'Planned reference coverage for engineering, sciences, design, management, and research pathways. StudySphere is independent and not affiliated with IIT Delhi.', officialDomain: 'iitd.ac.in' },
+  { id: 'uni-iitk', slug: 'iit-kanpur', name: 'Indian Institute of Technology Kanpur', shortName: 'IIT Kanpur', type: 'technical-university', state: 'Uttar Pradesh', city: 'Kanpur', status: 'planned', description: 'Planned reference coverage for engineering, science, economics, and interdisciplinary technology pathways. StudySphere is independent and not affiliated with IIT Kanpur.', officialDomain: 'iitk.ac.in' },
+  { id: 'uni-iisc', slug: 'iisc-bengaluru', name: 'Indian Institute of Science', shortName: 'IISc', type: 'central-university', state: 'Karnataka', city: 'Bengaluru', status: 'planned', description: 'Planned reference coverage for research-led science, engineering, and interdisciplinary programmes. StudySphere is independent and not affiliated with IISc.', officialDomain: 'iisc.ac.in' },
+  { id: 'uni-jnu', slug: 'jnu', name: 'Jawaharlal Nehru University', shortName: 'JNU', type: 'central-university', state: 'Delhi', city: 'New Delhi', status: 'planned', description: 'Planned reference coverage for social sciences, languages, international studies, science, and computer applications. StudySphere is independent and not affiliated with JNU.', officialDomain: 'jnu.ac.in' },
+  { id: 'uni-bhu', slug: 'bhu', name: 'Banaras Hindu University', shortName: 'BHU', type: 'central-university', state: 'Uttar Pradesh', city: 'Varanasi', status: 'planned', description: 'Planned reference coverage for science, commerce, arts, medicine, law, education, and technology pathways. StudySphere is independent and not affiliated with BHU.', officialDomain: 'bhu.ac.in' },
+  { id: 'uni-hcu', slug: 'university-of-hyderabad', name: 'University of Hyderabad', shortName: 'UoH', type: 'central-university', state: 'Telangana', city: 'Hyderabad', status: 'planned', description: 'Planned reference coverage for postgraduate, integrated, science, humanities, and social-science programmes. StudySphere is independent and not affiliated with the University of Hyderabad.', officialDomain: 'uohyd.ac.in' },
+  { id: 'uni-calcutta', slug: 'university-of-calcutta', name: 'University of Calcutta', shortName: 'Calcutta University', type: 'state-university', state: 'West Bengal', city: 'Kolkata', status: 'planned', description: 'Planned reference coverage for undergraduate and postgraduate arts, science, commerce, law, and technology programmes. StudySphere is independent and not affiliated with the University of Calcutta.', officialDomain: 'caluniv.ac.in' },
+];
+
+export const EXPANDED_COURSES: Course[] = [
+  { id: 'course-iit-cse', slug: 'iit-cse', universityId: 'uni-iitb', name: 'B.Tech Computer Science & Engineering', shortName: 'B.Tech CSE', degreeLevel: 'Undergraduate', durationYears: 4, totalSemesters: 8, description: 'Planned cross-institution reference pathway for algorithms, systems, software engineering, AI, and computer science foundations.' },
+  { id: 'course-iit-ee', slug: 'iit-ee', universityId: 'uni-iitd', name: 'B.Tech Electrical Engineering', shortName: 'B.Tech EE', degreeLevel: 'Undergraduate', durationYears: 4, totalSemesters: 8, description: 'Planned reference pathway for circuits, signals, electronics, power, control, and embedded systems.' },
+  { id: 'course-iit-me', slug: 'iit-mechanical', universityId: 'uni-iitk', name: 'B.Tech Mechanical Engineering', shortName: 'B.Tech ME', degreeLevel: 'Undergraduate', durationYears: 4, totalSemesters: 8, description: 'Planned reference pathway for mechanics, thermofluids, manufacturing, materials, and machine design.' },
+  { id: 'course-iisc-bs-research', slug: 'iisc-bs-research', universityId: 'uni-iisc', name: 'BS (Research) Science', shortName: 'BS Research', degreeLevel: 'Undergraduate', durationYears: 4, totalSemesters: 8, description: 'Planned reference pathway for foundational and research-oriented science study.' },
+  { id: 'course-jnu-bca', slug: 'jnu-bca', universityId: 'uni-jnu', name: 'Bachelor of Computer Applications', shortName: 'BCA', degreeLevel: 'Undergraduate', durationYears: 3, totalSemesters: 6, description: 'Planned reference pathway for programming, databases, networks, web systems, and applications.' },
+  { id: 'course-jnu-ma', slug: 'jnu-ma', universityId: 'uni-jnu', name: 'M.A. Social Sciences & Humanities', shortName: 'M.A.', degreeLevel: 'Postgraduate', durationYears: 2, totalSemesters: 4, description: 'Planned reference pathway for social-science and humanities specialisations.' },
+  { id: 'course-bhu-bsc', slug: 'bhu-bsc', universityId: 'uni-bhu', name: 'B.Sc. Science', shortName: 'B.Sc.', degreeLevel: 'Undergraduate', durationYears: 3, totalSemesters: 6, description: 'Planned reference pathway for mathematics, physics, chemistry, biology, and interdisciplinary science.' },
+  { id: 'course-bhu-llb', slug: 'bhu-llb', universityId: 'uni-bhu', name: 'Bachelor of Laws', shortName: 'LL.B.', degreeLevel: 'Undergraduate', durationYears: 3, totalSemesters: 6, description: 'Planned reference pathway for legal foundations, constitutional law, contracts, and legal research.' },
+  { id: 'course-uoh-msc', slug: 'uoh-msc', universityId: 'uni-hcu', name: 'M.Sc. Science', shortName: 'M.Sc.', degreeLevel: 'Postgraduate', durationYears: 2, totalSemesters: 4, description: 'Planned reference pathway for postgraduate science specialisations and research methods.' },
+  { id: 'course-cal-bcom', slug: 'calcutta-bcom', universityId: 'uni-calcutta', name: 'B.Com. Commerce', shortName: 'B.Com.', degreeLevel: 'Undergraduate', durationYears: 3, totalSemesters: 6, description: 'Planned reference pathway for accounting, finance, economics, taxation, and business law.' },
+];
+
+export const EXPANDED_BRANCHES: Branch[] = [
+  { id: 'br-iit-cse-ai', slug: 'iit-cse-ai', courseId: 'course-iit-cse', code: 'CSE-AI', name: 'AI & Data Systems', description: 'Algorithms, machine learning, data engineering, and intelligent systems.' },
+  { id: 'br-iit-cse-systems', slug: 'iit-cse-systems', courseId: 'course-iit-cse', code: 'CSE-SYS', name: 'Systems & Software', description: 'Operating systems, networks, databases, compilers, and software engineering.' },
+  { id: 'br-iit-ee-power', slug: 'iit-ee-power', courseId: 'course-iit-ee', code: 'EE-POWER', name: 'Power & Energy', description: 'Power systems, machines, drives, and energy conversion.' },
+  { id: 'br-iit-ee-embedded', slug: 'iit-ee-embedded', courseId: 'course-iit-ee', code: 'EE-EMBED', name: 'Electronics & Embedded Systems', description: 'Electronics, control, signal processing, and embedded computing.' },
+  { id: 'br-iit-me-design', slug: 'iit-me-design', courseId: 'course-iit-me', code: 'ME-DESIGN', name: 'Design & Manufacturing', description: 'Machine design, CAD/CAM, production, and materials.' },
+  { id: 'br-iit-me-thermal', slug: 'iit-me-thermal', courseId: 'course-iit-me', code: 'ME-THERMAL', name: 'Thermal & Fluids', description: 'Thermodynamics, fluid mechanics, heat transfer, and energy systems.' },
+  { id: 'br-iisc-science', slug: 'iisc-science', courseId: 'course-iisc-bs-research', code: 'BS-SCI', name: 'Natural Sciences', description: 'Mathematics, physics, chemistry, biology, and research practice.' },
+  { id: 'br-jnu-computing', slug: 'jnu-computing', courseId: 'course-jnu-bca', code: 'BCA-COMP', name: 'Computing & Applications', description: 'Programming, databases, web development, and applied software.' },
+  { id: 'br-jnu-social', slug: 'jnu-social', courseId: 'course-jnu-ma', code: 'MA-SOCIAL', name: 'Social Sciences & Policy', description: 'Research methods, society, policy, history, and public affairs.' },
+  { id: 'br-bhu-science', slug: 'bhu-science', courseId: 'course-bhu-bsc', code: 'BSC-SCI', name: 'Science Foundations', description: 'Core mathematics and natural-science pathways.' },
+  { id: 'br-bhu-law', slug: 'bhu-law', courseId: 'course-bhu-llb', code: 'LLB-GEN', name: 'General Law', description: 'Constitutional, civil, criminal, commercial, and procedural law.' },
+  { id: 'br-uoh-research', slug: 'uoh-research', courseId: 'course-uoh-msc', code: 'MSC-RES', name: 'Science Research', description: 'Advanced subject study, laboratory methods, and dissertation preparation.' },
+  { id: 'br-cal-finance', slug: 'cal-finance', courseId: 'course-cal-bcom', code: 'BCOM-FIN', name: 'Accounting & Finance', description: 'Financial accounting, corporate finance, taxation, and auditing.' },
+];
+
 export const WIDE_UNIVERSITIES: University[] = [
   {
     id: 'uni-du',

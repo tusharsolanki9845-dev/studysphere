@@ -9,11 +9,14 @@ import { INITIAL_NOTES, INITIAL_PYQS } from './originalContent';
 import type { CatalogData } from './types';
 import {
   WIDE_BRANCHES,
+  EXPANDED_BRANCHES,
   WIDE_COURSES,
+  EXPANDED_COURSES,
   WIDE_NOTES,
   WIDE_PYQS,
   WIDE_SUBJECTS,
   WIDE_UNIVERSITIES,
+  EXPANDED_UNIVERSITIES,
 } from './wideCoursesCatalog';
 
 export const INITIAL_CATALOG_DATA: CatalogData = {
@@ -71,6 +74,7 @@ export const INITIAL_CATALOG_DATA: CatalogData = {
       officialDomain: 'cbse.gov.in',
     },
     ...WIDE_UNIVERSITIES,
+    ...EXPANDED_UNIVERSITIES,
   ],
   courses: [
     {
@@ -87,6 +91,7 @@ export const INITIAL_CATALOG_DATA: CatalogData = {
     },
     ...EXTENDED_COURSES,
     ...WIDE_COURSES,
+    ...EXPANDED_COURSES,
   ],
   branches: [
     {
@@ -145,6 +150,7 @@ export const INITIAL_CATALOG_DATA: CatalogData = {
     },
     ...EXTENDED_BRANCHES,
     ...WIDE_BRANCHES,
+    ...EXPANDED_BRANCHES,
   ],
   subjects: [
     {

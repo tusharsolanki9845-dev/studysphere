@@ -19,7 +19,7 @@ export function UniversitiesPage() {
       <PageHeader
         crumbs={[{ label: 'Home', to: '/' }, { label: 'Universities' }]}
         title="Indian Universities & Boards"
-        description="StudySphere provides equal free access across AKTU, Mumbai University, Anna University, and CBSE Class 12 — alongside direct links to verified official academic portals."
+        description="Browse active StudySphere curriculum hubs and a clearly labelled roadmap covering more Indian universities, boards, degrees, and branches. StudySphere is independent and not affiliated with listed institutions."
         actions={
           <Link
             to="/contact?category=Resource%20Request"
@@ -123,7 +123,7 @@ export function UniversitiesPage() {
               Free Official Academic Data Sources
             </p>
             <h2 className="mt-1 text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-slate-50">
-              Authorized official portals & open learning platforms
+              Official portals & free learning sources
             </h2>
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
               StudySphere authors original notes, formulas, and practice blueprints in-house.
