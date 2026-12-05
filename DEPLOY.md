@@ -20,8 +20,9 @@ The frontend and API are on different origins in this setup. The frontend calls 
 ## 2. Deploy the frontend to Cloudflare Pages
 
 1. In Cloudflare, open **Workers & Pages**, create a **Pages** project, and connect the `tusharsolanki9845-dev/studysphere` GitHub repository.
-2. Set the production branch to `main`, framework preset to **Vite**, root directory to `/`, build command to `npm ci && npm run lint && npm test && npm run build`, and build output directory to `dist`.
-3. Add the build environment variable `NODE_VERSION=22`, then deploy. Record the production origin, for example `https://studysphere.pages.dev`.
+2. Set the production branch to `main`, framework preset to **React (Vite)**, root directory to `/`, build command to `npm ci && npm run lint && npm test && npm run build`, and build output directory to `dist`.
+3. Add build environment variables `NODE_VERSION=22` and `SKIP_DEPENDENCY_INSTALL=1`. The repository includes both `bun.lock` and `package-lock.json`; this setting prevents Pages from selecting Bun's stale lockfile, while the build command installs from `package-lock.json` using npm.
+4. Deploy and record the production origin, for example `https://studysphere.pages.dev`.
 
 Cloudflare Pages' Vite build uses `npm run build` and `dist`. The free plan has build and asset limits; see [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/). Do not select or enable a paid plan for this setup.
 
