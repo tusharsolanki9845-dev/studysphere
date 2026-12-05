@@ -29,7 +29,7 @@ The GitHub Actions workflow runs these checks for pushes to `main` and pull requ
 
 ## Deployment
 
-See [DEPLOY.md](DEPLOY.md) for the free-tier-first Render and Turso setup. Free infrastructure has sleep, quota, and data-durability limits; this configuration is suitable for a prototype or low-traffic pilot, not a production availability guarantee. Confirm provider limits and disable paid overages before connecting billing details.
+See [DEPLOY.md](DEPLOY.md) for the free-tier-first Cloudflare Pages, Render, and Turso setup. Free infrastructure has sleep, quota, and data-durability limits; this configuration is suitable for a prototype or low-traffic pilot, not a production availability guarantee. Confirm provider limits and disable paid overages before connecting billing details.
 
 ## Content and copyright
 

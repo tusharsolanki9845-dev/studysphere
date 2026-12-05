@@ -17,5 +17,7 @@ services:
         sync: false
       - key: TURSO_AUTH_TOKEN # from `turso db tokens create <name>`
         sync: false
-      - key: APP_URL # your public URL, e.g. https://studysphere.onrender.com
+      - key: APP_URL # Cloudflare Pages URL, e.g. https://studysphere.pages.dev
+        sync: false
+      - key: FRONTEND_ORIGINS # exact Cloudflare Pages origin, e.g. https://studysphere.pages.dev
         sync: false

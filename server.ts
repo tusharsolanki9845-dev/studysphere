@@ -3,6 +3,7 @@ import dotenv from 'dotenv';
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
+import { createCorsMiddleware } from './src/server/cors';
 import { createApiRouter } from './src/server/routes';
 import { catalogStore } from './src/server/store';
 
@@ -22,6 +23,7 @@ async function startServer(): Promise<void> {
   app.set('trust proxy', Number.isInteger(hops) && hops >= 0 ? hops : 1);
   app.disable('x-powered-by');
   app.use(compression());
+  app.use(createCorsMiddleware(process.env.FRONTEND_ORIGINS));
   app.use(express.json({ limit: '100kb' }));
 
   app.use((_req, res, next) => {
