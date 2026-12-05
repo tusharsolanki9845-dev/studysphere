@@ -143,7 +143,7 @@ export function SyllabusPage() {
           sectionLabel: 'Syllabus',
         }}
         title="Syllabus Explorer"
-        description="Inspect unit-by-unit syllabus outlines across all 4 courses — AKTU B.Tech, Mumbai University B.E., Anna University B.E., and CBSE Class 12. Filter topics directly or print a clean study sheet."
+        description="Inspect unit-by-unit syllabus outlines for every indexed programme, including AKTU B.Tech, Mumbai University B.E., Anna University B.E., and CBSE Class 12. Planned programmes appear in the directory while their subject trees are being reviewed. Filter topics directly or print a clean study sheet."
         actions={
           <button
             type="button"

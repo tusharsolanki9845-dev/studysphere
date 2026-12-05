@@ -20,6 +20,11 @@ export function CoursesPage() {
   const { catalog } = useCatalog();
   const [levelFilter, setLevelFilter] = useState<LevelFilter>('ALL');
   const [query, setQuery] = useState('');
+  const activeCount = catalog.courses.filter((course) => {
+    const uni = catalog.universities.find((u) => u.id === course.universityId);
+    return uni?.status === 'active';
+  }).length;
+  const plannedCount = catalog.courses.length - activeCount;
 
   const filteredCourses = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -44,8 +49,8 @@ export function CoursesPage() {
     <div>
       <PageHeader
         crumbs={[{ label: 'Home', to: '/' }, { label: 'Courses' }]}
-        title={`Courses & Programmes (${catalog.courses.length} Active)`}
-        description="Every course on StudySphere — from Engineering and Computing to Management, Pharmacy, Commerce, Science, Diploma, and CBSE Class 12 — gets the exact same 4-step free study system."
+        title={`Courses & Programmes (${catalog.courses.length} Listed)`}
+        description={`${activeCount} active curriculum hubs and ${plannedCount} planned programme pathways across Engineering, Computing, Management, Pharmacy, Commerce, Science, Diploma, and CBSE Class 12. Active hubs provide indexed subjects; planned entries are clearly labelled while their syllabus trees are reviewed.`}
       />
 
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
@@ -92,12 +97,15 @@ export function CoursesPage() {
               />
             </div>
           </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            {activeCount} active hubs · {plannedCount} planned pathways · Planned entries are roadmap placeholders, not yet complete study collections.
+          </p>
         </div>
 
         {filteredCourses.length === 0 ? (
           <EmptyState
             title="No courses match your search"
-            description="Clear your degree filter or search text to browse all 12 active courses, or request a new degree programme."
+            description="Clear your degree filter or search text to browse all listed programmes, or request a new degree programme."
             primaryAction={{ label: 'Request New Course', to: '/contact?category=Resource%20Request' }}
           />
         ) : (
@@ -110,6 +118,7 @@ export function CoursesPage() {
               const noteCount = catalog.notes.filter((n) => subjectCodes.has(n.subjectCode)).length;
               const pyqCount = catalog.pyqs.filter((p) => subjectCodes.has(p.subjectCode)).length;
               const termLabel = course.degreeLevel === 'Secondary' ? 'Terms' : 'Semesters';
+              const isReady = uni?.status === 'active' && subjects.length > 0;
 
               return (
                 <article
@@ -120,6 +129,9 @@ export function CoursesPage() {
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                       <span className="font-semibold text-[#1D4ED8] dark:text-blue-400">
                         {uni?.shortName ?? 'Institution'}
+                      </span>
+                      <span className={`rounded-full px-2 py-0.5 font-semibold ${isReady ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'}`}>
+                        {isReady ? 'Active study hub' : 'Planned · coming soon'}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span>{course.degreeLevel}</span>
@@ -145,8 +157,7 @@ export function CoursesPage() {
                     {course.description}
                   </p>
 
-                  {/* Equal Feature Parity Strip */}
-                  <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {isReady ? <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <Link
                       to={`/syllabus?course=${encodeURIComponent(course.id)}`}
                       className="p-3.5 rounded-lg bg-[#F8FAFC] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-[#1D4ED8]/60 dark:hover:border-blue-500/60 transition-colors"
@@ -198,10 +209,12 @@ export function CoursesPage() {
                         SGPA · Focus · Checklist
                       </p>
                     </Link>
-                  </div>
+                  </div> : <div className="mt-5 rounded-lg border border-amber-200 bg-amber-50/70 p-4 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-200">
+                    This programme is listed in the roadmap, but its subject tree, notes, and practice papers are not indexed yet. Choose an active study hub above, or request this programme from the resource-request page.
+                  </div>}
 
                   {/* Branches / Streams */}
-                  <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800">
+                  {isReady && <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800">
                     <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-3">
                       {course.degreeLevel === 'Secondary' ? 'Included Streams' : 'Included Branches'}{' '}
                       ({branches.length})
@@ -223,7 +236,7 @@ export function CoursesPage() {
                         </Link>
                       ))}
                     </div>
-                  </div>
+                  </div>}
                 </article>
               );
             })}

@@ -302,7 +302,7 @@ export function ToolsPage() {
               : undefined
         }
         title="Academic Study Tools"
-        description="Free, browser-local utilities configured equally for AKTU B.Tech, Mumbai University B.E., Anna University B.E., and CBSE Class 12. Zero student login or cloud fees."
+        description="Free, browser-local utilities for every indexed StudySphere programme. Choose your course to preload relevant subjects; no student login or cloud fees are required."
       />
 
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">

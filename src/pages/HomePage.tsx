@@ -613,8 +613,9 @@ export function HomePage() {
                 Original, copyright-safe study notes
               </h2>
               <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                Every indexed subject across all 4 courses includes readable, downloadable Markdown
-                guides with key formulas and exam takeaways.
+                Every indexed subject includes readable, downloadable Markdown guides with key
+                formulas and exam takeaways. The directory also shows planned programmes as they
+                move through syllabus review.
               </p>
 
               <div className="mt-6">
