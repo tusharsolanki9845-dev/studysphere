@@ -27,6 +27,7 @@ import { useCatalog } from '../lib/catalogContext';
 import { useFocusMode } from '../lib/focusContext';
 import { useHierarchy } from '../lib/hierarchyContext';
 import { Link, useRouter } from '../lib/router';
+import { OFFICIAL_FREE_SOURCES } from '../shared/officialSources';
 import type { PyqPaper, StudyNote } from '../shared/types';
 
 type SubjectTab = 'syllabus' | 'notes' | 'pyq' | 'resources';
@@ -1332,38 +1333,21 @@ export function SubjectDetailPage({ subjectCode }: SubjectDetailPageProps) {
         {/* ==================== TAB 4: QUICK REVISION & OPEN LINKS ==================== */}
         {activeTab === 'resources' && (() => {
           const uniObj = catalog.universities.find((u) => u.id === subject.universityId);
-          const encodedSubjectName = encodeURIComponent(subject.name);
           const openLinks = [
-            {
-              title: 'NPTEL Free Video Lectures',
-              org: 'IIT / IISc Open Courseware',
-              desc: `Search free peer-reviewed engineering & science lectures for ${subject.name}.`,
-              url: `https://nptel.ac.in/courses?search=${encodedSubjectName}`,
-            },
-            {
-              title: 'SWAYAM National MOOCs',
-              org: 'Ministry of Education, India',
-              desc: `Browse official free credit-aligned online courses covering ${subject.name}.`,
-              url: `https://swayam.gov.in/explorer?searchText=${encodedSubjectName}`,
-            },
-            {
-              title: 'NCERT Official Digital Textbooks',
-              org: 'NCERT National Curriculum',
-              desc: 'Official free school & foundational STEM textbooks directly on ncert.nic.in.',
-              url: 'https://ncert.nic.in/textbook.php',
-            },
-            {
-              title: 'MIT OpenCourseWare',
-              org: 'CC BY-NC-SA Open Courses',
-              desc: `Open lecture notes, assignments, and problem sets related to ${subject.name}.`,
-              url: `https://ocw.mit.edu/search/?q=${encodedSubjectName}`,
-            },
+            ...OFFICIAL_FREE_SOURCES.map((source) => ({
+              title: source.name,
+              org: source.category,
+              desc: `${source.coverage} Use the canonical source alongside ${subject.name}.`,
+              licenseNote: source.licenseNote,
+              url: source.url,
+            })),
             ...(uniObj?.officialDomain
               ? [
                   {
                     title: `${uniObj.shortName} Official Portal`,
                     org: uniObj.name,
                     desc: 'Official syllabus circulars, examination datesheets, and academic notifications.',
+                    licenseNote: 'Official portal link; StudySphere does not mirror university documents.',
                     url: `https://${uniObj.officialDomain}`,
                   },
                 ]
@@ -1452,6 +1436,11 @@ export function SubjectDetailPage({ subjectCode }: SubjectDetailPageProps) {
                         <p className="mt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                           {item.desc}
                         </p>
+                        {'licenseNote' in item && item.licenseNote && (
+                          <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                            {item.licenseNote}
+                          </p>
+                        )}
                       </div>
                       <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#1D4ED8] dark:text-blue-400">
                         <span>Open external resource</span>
