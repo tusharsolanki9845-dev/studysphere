@@ -22,14 +22,14 @@ The frontend and API are on different origins in this setup. The frontend calls 
 1. In Cloudflare, open **Workers & Pages**, create a **Pages** project, and connect the `tusharsolanki9845-dev/studysphere` GitHub repository.
 2. Set the production branch to `main`, framework preset to **React (Vite)**, root directory to `/`, build command to `npm ci && npm run lint && npm test && npm run build`, and build output directory to `dist`.
 3. Add build environment variables `NODE_VERSION=22` and `SKIP_DEPENDENCY_INSTALL=1`. The repository includes both `bun.lock` and `package-lock.json`; this setting prevents Pages from selecting Bun's stale lockfile, while the build command installs from `package-lock.json` using npm.
-4. Deploy and record the production origin, for example `https://studysphere.pages.dev`.
+4. Deploy and record the production origin. This repository's current Pages deployment is `https://studysphere-44q.pages.dev`. The hostname `studysphere.pages.dev` is reserved and cannot be attached to this project; use a custom domain you own if you need a branded hostname.
 
 Cloudflare Pages' Vite build uses `npm run build` and `dist`. The free plan has build and asset limits; see [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/). Do not select or enable a paid plan for this setup.
 
 ## 3. Deploy the API on Render
 
 1. In Render, choose **New, Blueprint** and select the same repository. `render.yaml` sets up the Node service, checks, and Singapore region.
-2. When prompted, set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` from step 1, `APP_URL` to the Cloudflare Pages origin, and `FRONTEND_ORIGINS` to that exact same origin (for example `https://studysphere.pages.dev`).
+2. When prompted, set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` from step 1, `APP_URL` to the Cloudflare Pages origin, and `FRONTEND_ORIGINS` to that exact same origin (currently `https://studysphere-44q.pages.dev`).
 3. After deploy, open `/api/health`. It should show `"storage":"turso"`. If it says `"file"`, the database values are missing or wrong, so check the Render logs.
 
 Render free web services can spin down when idle, so the first API call may be slow. A monitor does not guarantee uptime or change plan limits. Check the [Render free-instance limits](https://render.com/docs/free); this setup is suitable for a prototype or low-traffic pilot, not a production availability guarantee.

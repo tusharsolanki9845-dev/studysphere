@@ -17,7 +17,7 @@ services:
         sync: false
       - key: TURSO_AUTH_TOKEN # from `turso db tokens create <name>`
         sync: false
-      - key: APP_URL # Cloudflare Pages URL, e.g. https://studysphere.pages.dev
+      - key: APP_URL # Current Cloudflare Pages URL: https://studysphere-44q.pages.dev
         sync: false
-      - key: FRONTEND_ORIGINS # exact Cloudflare Pages origin, e.g. https://studysphere.pages.dev
+      - key: FRONTEND_ORIGINS # Current exact origin: https://studysphere-44q.pages.dev
         sync: false
