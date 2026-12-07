@@ -18,6 +18,11 @@ import {
   WIDE_UNIVERSITIES,
   EXPANDED_UNIVERSITIES,
 } from './wideCoursesCatalog';
+import {
+  AKTU_EXPANDED_NOTES,
+  AKTU_EXPANDED_PYQS,
+  AKTU_EXPANDED_SUBJECTS,
+} from './aktuExpandedContent';
 
 export const INITIAL_CATALOG_DATA: CatalogData = {
   universities: [
@@ -1252,10 +1257,20 @@ export const INITIAL_CATALOG_DATA: CatalogData = {
     },
     ...EXTENDED_SUBJECTS,
     ...WIDE_SUBJECTS,
+    ...AKTU_EXPANDED_SUBJECTS,
   ],
-  notes: [...INITIAL_NOTES, ...EXTENDED_NOTES, ...WIDE_NOTES],
-  pyqs: [...INITIAL_PYQS, ...EXTENDED_PYQS, ...WIDE_PYQS],
+  notes: [...INITIAL_NOTES, ...EXTENDED_NOTES, ...WIDE_NOTES, ...AKTU_EXPANDED_NOTES],
+  pyqs: [...INITIAL_PYQS, ...EXTENDED_PYQS, ...WIDE_PYQS, ...AKTU_EXPANDED_PYQS],
   announcements: [
+    {
+      id: 'ann-aktu-expansion-2026',
+      title: 'AKTU Upper-Semester Curriculum Coverage Expanded',
+      category: 'Curriculum',
+      summary:
+        'Added AKTU B.Tech semester 6–8 coverage for CSE, IT, ECE, EE, ME and CE, plus expanded BCA, MCA and MBA study tracks with original revision guides and 2026 practice blueprints.',
+      publishedAt: '2026-12-07',
+      pinned: true,
+    },
     {
       id: 'ann-focus-dark',
       title: 'Dark Mode & Distraction-Free Do Not Disturb Focus Mode Now Available',
