@@ -18,6 +18,50 @@ interface CatalogContextValue {
 
 const CatalogContext = createContext<CatalogContextValue | null>(null);
 
+function mergeById<T extends { id: string }>(
+  remote: T[] | undefined,
+  seed: T[],
+  preferSeedOnIdMatch = false
+): T[] {
+  if (!Array.isArray(remote)) return seed;
+  const seedMap = new Map(seed.map((item) => [item.id, item]));
+  const result: T[] = [];
+  const seen = new Set<string>();
+
+  for (const item of remote) {
+    if (!item || typeof item.id !== 'string' || seen.has(item.id)) continue;
+    seen.add(item.id);
+    result.push(preferSeedOnIdMatch && seedMap.has(item.id) ? seedMap.get(item.id)! : item);
+  }
+  for (const item of seed) {
+    if (!seen.has(item.id)) result.push(item);
+  }
+  return result;
+}
+
+export function mergeCatalogWithSeed(remote: CatalogData): CatalogData {
+  return {
+    universities: mergeById(remote.universities, INITIAL_CATALOG_DATA.universities, true),
+    courses: mergeById(remote.courses, INITIAL_CATALOG_DATA.courses, true),
+    branches: mergeById(remote.branches, INITIAL_CATALOG_DATA.branches, true),
+    subjects: mergeById(remote.subjects, INITIAL_CATALOG_DATA.subjects, true),
+    notes: mergeById(remote.notes, INITIAL_CATALOG_DATA.notes, false),
+    pyqs: mergeById(remote.pyqs, INITIAL_CATALOG_DATA.pyqs, false),
+    announcements: mergeById(remote.announcements, INITIAL_CATALOG_DATA.announcements, true),
+    settings: {
+      adsEnabled: INITIAL_CATALOG_DATA.settings.adsEnabled,
+      adNetworkSlotPrefix:
+        typeof remote.settings?.adNetworkSlotPrefix === 'string'
+          ? remote.settings.adNetworkSlotPrefix
+          : INITIAL_CATALOG_DATA.settings.adNetworkSlotPrefix,
+      platformNotice:
+        typeof remote.settings?.platformNotice === 'string'
+          ? remote.settings.platformNotice
+          : INITIAL_CATALOG_DATA.settings.platformNotice,
+    },
+  };
+}
+
 function readCachedCatalog(): { data: CatalogData; syncedAt: string | null } {
   if (typeof window === 'undefined') {
     return { data: INITIAL_CATALOG_DATA, syncedAt: null };
@@ -33,7 +77,7 @@ function readCachedCatalog(): { data: CatalogData; syncedAt: string | null } {
         Array.isArray(parsed.subjects) &&
         parsed.subjects.length >= INITIAL_CATALOG_DATA.subjects.length
       ) {
-        return { data: parsed as CatalogData, syncedAt };
+        return { data: mergeCatalogWithSeed(parsed as CatalogData), syncedAt };
       }
     }
   } catch {
@@ -78,7 +122,7 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     try {
       setError(null);
       const data = await api.getCatalog({ bypassCache });
-      setCatalog(data);
+      setCatalog(mergeCatalogWithSeed(data));
       setIsOffline(false);
       setIsUsingCache(false);
       const synced = writeCachedCatalog(data);
