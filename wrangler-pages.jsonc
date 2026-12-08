@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "studysphere",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-11-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "studysphere",
+      "database_id": "012497f8-4e54-44e6-9851-6ec7c996fe90"
+    }
+  ],
+  "vars": { "RETENTION_DAYS": "90" }
+}
