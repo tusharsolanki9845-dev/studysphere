@@ -60,7 +60,7 @@ async function startServer(): Promise<void> {
       res.status(400).type('text/plain').send('Set a valid APP_URL or send a valid Host header.');
       return;
     }
-    res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${base}/sitemap.xml\n`);
+    res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\nSitemap: ${base}/sitemap.xml\n`);
   });
 
   app.get('/sitemap.xml', (req, res) => {

@@ -86,6 +86,10 @@ export class TursoClient {
     ]);
   }
 
+  async remove(id: string): Promise<void> {
+    await this.pipeline([{ sql: 'DELETE FROM items WHERE id = ?', args: [id] }]);
+  }
+
   async ping(): Promise<void> {
     await this.pipeline([{ sql: 'SELECT 1' }]);
   }

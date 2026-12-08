@@ -40,7 +40,7 @@ const INPUT_CLASS =
   'w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-[#0F172A] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#1D4ED8] dark:focus:border-blue-400 focus:outline-none';
 
 export function SubjectDetailPage({ subjectCode }: SubjectDetailPageProps) {
-  const { catalog, refresh } = useCatalog();
+  const { catalog } = useCatalog();
   const bookmarks = useBookmarks();
   const { updateTrail } = useHierarchy();
   const { dndEnabled, enableDnd } = useFocusMode();
@@ -250,8 +250,6 @@ export function SubjectDetailPage({ subjectCode }: SubjectDetailPageProps) {
         resourceUrl: noteUrl.trim() || undefined,
         confirmedOriginal: noteOriginalCheck,
       });
-      await refresh();
-      setExpandedNoteId(created.id);
       setNoteTitle('');
       setNoteUnit('');
       setNoteAuthor('');
@@ -262,7 +260,7 @@ export function SubjectDetailPage({ subjectCode }: SubjectDetailPageProps) {
       setShowNoteUpload(false);
       setNoteFeedback({
         type: 'ok',
-        text: `Uploaded "${created.title}" to ${subject.code} Notes.`,
+        text: `"${created.title}" was submitted for review. ${created.message}`,
       });
     } catch (err) {
       setNoteFeedback({
@@ -289,7 +287,6 @@ export function SubjectDetailPage({ subjectCode }: SubjectDetailPageProps) {
         resourceUrl: pyqUrl.trim() || undefined,
         confirmedOriginal: pyqOriginalCheck,
       });
-      await refresh();
       setPyqTitle('');
       setPyqAuthorNote('');
       setPyqQuestionsText('');
@@ -298,7 +295,7 @@ export function SubjectDetailPage({ subjectCode }: SubjectDetailPageProps) {
       setShowPyqUpload(false);
       setPyqFeedback({
         type: 'ok',
-        text: `Uploaded "${created.title}" to ${subject.code} PYQs.`,
+        text: `"${created.title}" was submitted for review. ${created.message}`,
       });
     } catch (err) {
       setPyqFeedback({

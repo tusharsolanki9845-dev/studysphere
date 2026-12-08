@@ -1,20 +1,17 @@
 import fs from 'fs';
 import path from 'path';
 import { INITIAL_CATALOG_DATA } from '../shared/seedData';
-import type { CatalogData, ContactSubmission, PyqPaper, StudyNote } from '../shared/types';
+import type { CatalogData, ContactSubmission, ModerationStatus, PyqPaper, StudyNote } from '../shared/types';
+import { StorageQuotaError, type ItemKind, type Repo, type ReviewQueue } from '../api/handler';
 import { TursoClient, type RemoteKind } from './remoteDb';
+
+export { StorageQuotaError };
+
+const isApproved = (item: { status?: ModerationStatus }) => (item.status ?? 'approved') === 'approved';
 
 interface PersistedState {
   catalog: CatalogData;
   contacts: ContactSubmission[];
-}
-
-export class StorageQuotaError extends Error {
-  readonly code = 'FREE_QUOTA_REACHED';
-  constructor(message: string) {
-    super(message);
-    this.name = 'StorageQuotaError';
-  }
 }
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
@@ -76,7 +73,7 @@ function mergeById<T extends { id: string }>(
   return result;
 }
 
-class CatalogStore {
+class CatalogStore implements Repo {
   private state: PersistedState;
   private remote: TursoClient | null = TursoClient.fromEnv();
   private writeQueue: Promise<void> = Promise.resolve();
@@ -180,7 +177,8 @@ class CatalogStore {
   private async persistItem(
     kind: RemoteKind,
     item: { id: string },
-    buildNextState: () => PersistedState
+    buildNextState: () => PersistedState,
+    mode: 'upsert' | 'delete' = 'upsert'
   ): Promise<void> {
     // Serialize mutations so simultaneous submissions cannot overwrite one
     // another with snapshots derived from the same older state.
@@ -188,7 +186,8 @@ class CatalogStore {
       const nextState = buildNextState();
       const serialized = this.assertQuota(nextState);
       if (this.remote) {
-        await this.remote.upsert({ id: item.id, kind, json: JSON.stringify(item) });
+        if (mode === 'delete') await this.remote.remove(item.id);
+        else await this.remote.upsert({ id: item.id, kind, json: JSON.stringify(item) });
       } else {
         if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
         const tempFile = `${STORE_FILE}.tmp`;
@@ -201,11 +200,92 @@ class CatalogStore {
     await operation;
   }
 
+  /** Everything, including pending and rejected items. Internal use only. */
   getCatalog(): CatalogData {
     return this.state.catalog;
   }
 
-  async addNote(note: StudyNote): Promise<StudyNote> {
+  // ---- Repo (public + moderation) ----
+
+  async publicCatalog(): Promise<CatalogData> {
+    const c = this.state.catalog;
+    return { ...c, notes: c.notes.filter(isApproved), pyqs: c.pyqs.filter(isApproved) };
+  }
+
+  storageLabel(): string {
+    return this.persistence();
+  }
+
+  async reviewQueue(): Promise<ReviewQueue> {
+    return {
+      notes: this.state.catalog.notes.filter((n) => n.status === 'pending'),
+      pyqs: this.state.catalog.pyqs.filter((p) => p.status === 'pending'),
+      contacts: this.state.contacts,
+    };
+  }
+
+  async setStatus(kind: 'note' | 'pyq', id: string, status: ModerationStatus): Promise<boolean> {
+    const list = kind === 'note' ? this.state.catalog.notes : this.state.catalog.pyqs;
+    const found = list.find((i) => i.id === id);
+    // Bundled editorial content has no status and is not moderated.
+    if (!found || found.status === undefined) return false;
+    const updated = { ...found, status };
+    await this.persistItem(kind, updated, () => ({
+      ...this.state,
+      catalog: {
+        ...this.state.catalog,
+        ...(kind === 'note'
+          ? { notes: this.state.catalog.notes.map((i) => (i.id === id ? (updated as StudyNote) : i)) }
+          : { pyqs: this.state.catalog.pyqs.map((i) => (i.id === id ? (updated as PyqPaper) : i)) }),
+      },
+    }));
+    return true;
+  }
+
+  async setContactStatus(id: string, status: ContactSubmission['status']): Promise<boolean> {
+    const found = this.state.contacts.find((c) => c.id === id);
+    if (!found) return false;
+    const updated = { ...found, status };
+    await this.persistItem('contact', updated, () => ({
+      ...this.state,
+      contacts: this.state.contacts.map((c) => (c.id === id ? updated : c)),
+    }));
+    return true;
+  }
+
+  async remove(kind: ItemKind, id: string): Promise<boolean> {
+    const exists =
+      kind === 'contact'
+        ? this.state.contacts.some((c) => c.id === id)
+        : (kind === 'note' ? this.state.catalog.notes : this.state.catalog.pyqs).some(
+            (i) => i.id === id && i.status !== undefined
+          );
+    if (!exists) return false;
+    await this.persistItem(
+      kind,
+      { id },
+      () => ({
+        contacts: kind === 'contact' ? this.state.contacts.filter((c) => c.id !== id) : this.state.contacts,
+        catalog: {
+          ...this.state.catalog,
+          notes: kind === 'note' ? this.state.catalog.notes.filter((n) => n.id !== id) : this.state.catalog.notes,
+          pyqs: kind === 'pyq' ? this.state.catalog.pyqs.filter((p) => p.id !== id) : this.state.catalog.pyqs,
+        },
+      }),
+      'delete'
+    );
+    return true;
+  }
+
+  /** Data-retention sweep: drop messages and rejected submissions older than `days`. */
+  async purgeOld(days: number): Promise<number> {
+    const cutoff = Date.now() - days * 864e5;
+    const oldContacts = this.state.contacts.filter((c) => Date.parse(c.createdAt) < cutoff);
+    for (const c of oldContacts) await this.remove('contact', c.id);
+    return oldContacts.length;
+  }
+
+  async addNote(note: StudyNote): Promise<void> {
     await this.persistItem('note', note, () => {
       if (this.state.catalog.notes.length >= MAX_NOTES_COUNT) {
         throw new StorageQuotaError(
@@ -220,10 +300,9 @@ class CatalogStore {
         },
       };
     });
-    return note;
   }
 
-  async addPyq(pyq: PyqPaper): Promise<PyqPaper> {
+  async addPyq(pyq: PyqPaper): Promise<void> {
     await this.persistItem('pyq', pyq, () => {
       if (this.state.catalog.pyqs.length >= MAX_PYQS_COUNT) {
         throw new StorageQuotaError(
@@ -238,10 +317,9 @@ class CatalogStore {
         },
       };
     });
-    return pyq;
   }
 
-  async addContactSubmission(submission: ContactSubmission): Promise<ContactSubmission> {
+  async addContact(submission: ContactSubmission): Promise<void> {
     await this.persistItem('contact', submission, () => {
       if (this.state.contacts.length >= MAX_CONTACTS_COUNT) {
         throw new StorageQuotaError(
@@ -253,7 +331,6 @@ class CatalogStore {
         contacts: [submission, ...this.state.contacts],
       };
     });
-    return submission;
   }
 }
 

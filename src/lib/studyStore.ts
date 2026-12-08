@@ -7,7 +7,50 @@ export const KEYS = {
   exams: 'studysphere_exams_v1',
   log: 'studysphere_study_log_v1',
   cards: 'studysphere_flashcards_v1',
+  goal: 'studysphere_daily_goal_v1',
+  checklist: 'studysphere_unit_checklist_v1',
+  school: 'studysphere_school_progress_v1',
 } as const;
+
+/** Everything a student would be sad to lose. Catalog cache, theme and admin token are excluded on purpose. */
+const BACKUP_KEYS: string[] = Object.values(KEYS);
+const BACKUP_FORMAT = 'studysphere-backup';
+
+/** Leitner spaced-repetition: days until the next review for each box. */
+export const BOX_INTERVAL_DAYS = [0, 1, 2, 4, 8, 16] as const;
+
+export function addDays(dateKey: string, days: number): string {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  return localDateKey(new Date(y, m - 1, d + days));
+}
+
+export function exportBackup(): string {
+  const data: Record<string, unknown> = {};
+  for (const key of BACKUP_KEYS) {
+    const raw = window.localStorage.getItem(key);
+    if (raw) {
+      try { data[key] = JSON.parse(raw); } catch { /* skip unreadable value */ }
+    }
+  }
+  return JSON.stringify({ format: BACKUP_FORMAT, version: 1, exportedAt: new Date().toISOString(), data }, null, 2);
+}
+
+/** Restores a backup file. Only known keys are written; returns how many were restored. */
+export function importBackup(text: string): number {
+  const parsed = JSON.parse(text) as { format?: string; data?: Record<string, unknown> };
+  if (parsed?.format !== BACKUP_FORMAT || typeof parsed.data !== 'object' || parsed.data === null) {
+    throw new Error('This file is not a StudySphere backup.');
+  }
+  let restored = 0;
+  for (const key of BACKUP_KEYS) {
+    if (key in parsed.data) {
+      window.localStorage.setItem(key, JSON.stringify(parsed.data[key]));
+      restored++;
+    }
+  }
+  window.dispatchEvent(new CustomEvent(EVENT, { detail: null }));
+  return restored;
+}
 
 export function localDateKey(d: Date = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

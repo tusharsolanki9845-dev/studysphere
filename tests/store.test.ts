@@ -59,7 +59,7 @@ test('persists PYQ and contact submissions through the same write queue', async 
     featured: false,
     publishedAt: '2026-11-26',
   });
-  await catalogStore.addContactSubmission({
+  await catalogStore.addContact({
     id: 'test-contact-1',
     name: 'Test Contributor',
     email: 'test@example.invalid',

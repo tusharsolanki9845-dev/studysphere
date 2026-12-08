@@ -1,29 +1,34 @@
 import React, { useMemo, useState } from 'react';
-import { Bookmark, CalendarClock, Check, Flame, Layers, Plus, RotateCw, Trash2 } from 'lucide-react';
+import { Bookmark, CalendarClock, Check, Download, Flame, Layers, Plus, RotateCw, Target, Trash2, Upload } from 'lucide-react';
 import { EmptyState } from '../components/EmptyState';
 import { PageHeader } from '../components/PageHeader';
 import { useCatalog } from '../lib/catalogContext';
 import { Link, useRouter } from '../lib/router';
 import {
+  BOX_INTERVAL_DAYS,
   KEYS,
+  addDays,
   addStudyMinutes,
   computeStreak,
+  exportBackup,
+  importBackup,
   localDateKey,
   useBookmarks,
   useStored,
   type StudyLog,
 } from '../lib/studyStore';
 
-type TabId = 'overview' | 'exams' | 'saved' | 'cards';
+type TabId = 'overview' | 'progress' | 'exams' | 'saved' | 'cards';
 const TABS: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'overview', label: 'Overview', icon: Flame },
+  { id: 'progress', label: 'Syllabus Progress', icon: Target },
   { id: 'exams', label: 'Exam Countdown', icon: CalendarClock },
   { id: 'saved', label: 'Saved Subjects', icon: Bookmark },
   { id: 'cards', label: 'Flashcards', icon: Layers },
 ];
 
 interface Exam { id: string; subject: string; date: string }
-interface Card { id: string; deck: string; front: string; back: string; known: boolean }
+interface Card { id: string; deck: string; front: string; back: string; known: boolean; box?: number; due?: string }
 
 const card = 'rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F172A] p-5';
 const input =
@@ -41,6 +46,131 @@ function daysUntil(date: string): number {
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   return Math.round((target - today) / 864e5);
+}
+
+const GOAL_OPTIONS = [30, 60, 90, 120, 180];
+
+function GoalCard({ log }: { log: StudyLog }) {
+  const [goal, setGoal] = useStored<number>(KEYS.goal, 60);
+  const todayMin = log[localDateKey()] ?? 0;
+  const pct = Math.min(100, Math.round((todayMin / goal) * 100));
+  const weekMin = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    return log[localDateKey(d)] ?? 0;
+  }).reduce((a, b) => a + b, 0);
+  const daysHit = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    return (log[localDateKey(d)] ?? 0) >= goal;
+  }).filter(Boolean).length;
+  return (
+    <div className={`${card} md:col-span-3`}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400"><Target className="w-4 h-4 text-emerald-600" /> Daily goal</div>
+        <label className="flex items-center gap-2 text-sm">
+          <span className="text-slate-500 dark:text-slate-400">Target</span>
+          <select className={`${input} !w-auto`} value={goal} onChange={(e) => setGoal(Number(e.target.value))} aria-label="Daily study goal in minutes">
+            {GOAL_OPTIONS.map((m) => <option key={m} value={m}>{m} min</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="mt-3 h-3 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Today's goal progress">
+        <div className={`h-full rounded-full transition-all ${pct >= 100 ? 'bg-emerald-500' : 'bg-[#1D4ED8]'}`} style={{ width: `${pct}%` }} />
+      </div>
+      <p className="mt-2 text-sm">
+        {todayMin} / {goal} min today{pct >= 100 ? ' — goal reached!' : ''} · {weekMin} min this week · goal met on {daysHit} of the last 7 days
+      </p>
+    </div>
+  );
+}
+
+function BackupCard() {
+  const [msg, setMsg] = useState('');
+  const download = () => {
+    const blob = new Blob([exportBackup()], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `studysphere-backup-${localDateKey()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setMsg('Backup downloaded.');
+  };
+  const restore = (file: File | undefined) => {
+    if (!file) return;
+    file.text().then((text) => {
+      try {
+        const n = importBackup(text);
+        setMsg(`Restored ${n} section${n === 1 ? '' : 's'}. Reloading…`);
+        window.setTimeout(() => window.location.reload(), 700);
+      } catch (err) {
+        setMsg(err instanceof Error ? err.message : 'Could not read that file.');
+      }
+    }, () => setMsg('Could not read that file.'));
+  };
+  return (
+    <div className={`${card} md:col-span-3`}>
+      <p className="text-sm font-medium">Back up your progress</p>
+      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        Your streak, goals, flashcards, checklists and exams live only in this browser. Download a backup to move them to another device or keep them safe.
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button type="button" className={ghost} onClick={download}><Download className="w-4 h-4" />Download backup</button>
+        <label className={`${ghost} cursor-pointer`}>
+          <Upload className="w-4 h-4" />Restore from file
+          <input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => { restore(e.target.files?.[0]); e.target.value = ''; }} />
+        </label>
+        {msg && <span role="status" className="text-sm text-slate-600 dark:text-slate-300">{msg}</span>}
+      </div>
+    </div>
+  );
+}
+
+function ProgressTab() {
+  const { catalog } = useCatalog();
+  const { codes } = useBookmarks();
+  const [checked] = useStored<Record<string, boolean>>(KEYS.checklist, {});
+  const rows = useMemo(
+    () =>
+      catalog.subjects
+        .map((s) => {
+          const topics = s.units.flatMap((u) => u.topics);
+          const done = topics.filter((t) => checked[t.id]).length;
+          return { s, total: topics.length, done, pct: topics.length ? Math.round((done / topics.length) * 100) : 0 };
+        })
+        .filter((r) => r.total > 0 && (r.done > 0 || codes.includes(r.s.code.toUpperCase())))
+        .sort((a, b) => b.pct - a.pct),
+    [catalog.subjects, checked, codes]
+  );
+  if (!rows.length) {
+    return (
+      <EmptyState
+        contextLabel="Syllabus progress"
+        title="No progress tracked yet"
+        description="Tick topics in the Unit Revision Checklist, or save a subject, and its completion will show up here."
+        primaryAction={{ label: 'Open the checklist', to: '/tools?tab=checklist' }}
+      />
+    );
+  }
+  const avg = Math.round(rows.reduce((a, r) => a + r.pct, 0) / rows.length);
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-slate-500 dark:text-slate-400">{rows.length} subject{rows.length === 1 ? '' : 's'} tracked · average {avg}% revised</p>
+      {rows.map(({ s, total, done, pct }) => (
+        <Link key={s.id} to={`/tools?tab=checklist&subject=${encodeURIComponent(s.code)}`} className={`${card} block hover:border-[#1D4ED8] transition-colors`}>
+          <div className="flex items-center justify-between gap-3">
+            <p className="font-semibold">{s.code} — {s.name}</p>
+            <span className="text-sm font-medium">{pct}%</span>
+          </div>
+          <div className="mt-2 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${s.code} revision progress`}>
+            <div className="h-full bg-[#1D4ED8] dark:bg-blue-500" style={{ width: `${pct}%` }} />
+          </div>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{done} of {total} topics revised</p>
+        </Link>
+      ))}
+    </div>
+  );
 }
 
 function Overview({ log, exams }: { log: StudyLog; exams: Exam[] }) {
@@ -94,6 +224,8 @@ function Overview({ log, exams }: { log: StudyLog; exams: Exam[] }) {
           ))}
         </div>
       </div>
+      <GoalCard log={log} />
+      <BackupCard />
     </div>
   );
 }
@@ -159,28 +291,49 @@ function Saved() {
   );
 }
 
+function isDue(c: Card, today: string): boolean {
+  if (c.due) return c.due <= today;
+  return !c.known; // legacy cards: unlearned ones are due, learned ones are not
+}
+
 function Flashcards() {
   const [cards, setCards] = useStored<Card[]>(KEYS.cards, []);
   const [deck, setDeck] = useState('General');
   const [front, setFront] = useState('');
   const [back, setBack] = useState('');
   const [reviewing, setReviewing] = useState(false);
-  const [idx, setIdx] = useState(0);
+  const [session, setSession] = useState<string[]>([]);
   const [flipped, setFlipped] = useState(false);
 
-  const queue = useMemo(() => cards.filter((c) => !c.known), [cards]);
-  const current = queue[idx % Math.max(queue.length, 1)];
+  const today = localDateKey();
+  const dueCount = useMemo(() => cards.filter((c) => isDue(c, today)).length, [cards, today]);
+  const current = cards.find((c) => c.id === session[0]);
 
   const add = () => {
     if (!front.trim() || !back.trim()) return;
-    setCards((p) => [...p, { id: uid(), deck: deck.trim() || 'General', front: front.trim(), back: back.trim(), known: false }]);
+    setCards((p) => [...p, { id: uid(), deck: deck.trim() || 'General', front: front.trim(), back: back.trim(), known: false, box: 0, due: localDateKey() }]);
     setFront('');
     setBack('');
   };
-  const mark = (known: boolean) => {
+
+  const start = () => {
+    setSession(cards.filter((c) => isDue(c, today)).map((c) => c.id));
+    setFlipped(false);
+    setReviewing(true);
+  };
+
+  /** Leitner: a correct answer moves the card up a box (longer gap); a miss sends it back to box 0 and repeats it this session. */
+  const grade = (correct: boolean) => {
     if (!current) return;
-    if (known) setCards((p) => p.map((c) => (c.id === current.id ? { ...c, known: true } : c)));
-    else setIdx((i) => i + 1);
+    const id = current.id;
+    setCards((p) =>
+      p.map((c) => {
+        if (c.id !== id) return c;
+        const box = correct ? Math.min((c.box ?? (c.known ? 3 : 0)) + 1, BOX_INTERVAL_DAYS.length - 1) : 0;
+        return { ...c, box, known: correct && box >= 3, due: correct ? addDays(localDateKey(), BOX_INTERVAL_DAYS[box]) : localDateKey() };
+      })
+    );
+    setSession((q) => (correct ? q.slice(1) : [...q.slice(1), id]));
     setFlipped(false);
   };
 
@@ -189,20 +342,20 @@ function Flashcards() {
       <div className="max-w-xl mx-auto space-y-4">
         {current ? (
           <>
-            <p className="text-sm text-slate-500 dark:text-slate-400">{queue.length} card{queue.length === 1 ? '' : 's'} left · {current.deck}</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">{session.length} card{session.length === 1 ? '' : 's'} left · {current.deck} · box {(current.box ?? 0) + 1} of {BOX_INTERVAL_DAYS.length}</p>
             <button type="button" onClick={() => setFlipped((f) => !f)} className={`${card} w-full min-h-[200px] text-center text-lg flex items-center justify-center`} aria-live="polite">
               {flipped ? current.back : current.front}
             </button>
             <div className="flex gap-3 justify-center">
               <button type="button" className={ghost} onClick={() => setFlipped((f) => !f)}><RotateCw className="w-4 h-4" />Flip</button>
-              <button type="button" className={ghost} onClick={() => mark(false)}>Again</button>
-              <button type="button" className={btn} onClick={() => mark(true)}><Check className="w-4 h-4" />Got it</button>
+              <button type="button" className={ghost} onClick={() => grade(false)}>Again</button>
+              <button type="button" className={btn} onClick={() => grade(true)}><Check className="w-4 h-4" />Got it</button>
             </div>
           </>
         ) : (
-          <p className={`${card} text-center`}>All cards learned. Nice work!</p>
+          <p className={`${card} text-center`}>Session complete. Cards you got right will come back after a longer gap.</p>
         )}
-        <div className="text-center"><button type="button" className={ghost} onClick={() => { setReviewing(false); setIdx(0); setFlipped(false); }}>Back to deck</button></div>
+        <div className="text-center"><button type="button" className={ghost} onClick={() => { setReviewing(false); setSession([]); setFlipped(false); }}>Back to deck</button></div>
       </div>
     );
   }
@@ -215,17 +368,19 @@ function Flashcards() {
           <input className={input} value={front} onChange={(e) => setFront(e.target.value)} placeholder="Question / term" aria-label="Front of card" />
           <input className={input} value={back} onChange={(e) => setBack(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} placeholder="Answer / definition" aria-label="Back of card" />
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <button type="button" className={btn} onClick={add}><Plus className="w-4 h-4" />Add card</button>
-          <button type="button" className={ghost} disabled={!queue.length} onClick={() => { setIdx(0); setFlipped(false); setReviewing(true); }}>Review {queue.length} card{queue.length === 1 ? '' : 's'}</button>
-          {cards.some((c) => c.known) && <button type="button" className={ghost} onClick={() => setCards((p) => p.map((c) => ({ ...c, known: false })))}>Reset learned</button>}
+          <button type="button" className={ghost} disabled={!dueCount} onClick={start}>Review {dueCount} due card{dueCount === 1 ? '' : 's'}</button>
+          {cards.length > 0 && <button type="button" className={ghost} onClick={() => setCards((p) => p.map((c) => ({ ...c, known: false, box: 0, due: localDateKey() })))}>Reset schedule</button>}
         </div>
+        <p className="text-xs text-slate-500 dark:text-slate-400">Spaced repetition: cards you know come back after 1, 2, 4, 8, then 16 days; missed cards return today.</p>
       </div>
       {cards.length === 0 && <p className="text-sm text-slate-500 dark:text-slate-400">Make cards for formulas, definitions and key terms. They are stored only in this browser.</p>}
+      {cards.length > 0 && dueCount === 0 && <p className="text-sm text-emerald-700 dark:text-emerald-400">Nothing due today — come back tomorrow.</p>}
       {cards.map((c) => (
         <div key={c.id} className={`${card} flex items-start justify-between gap-3`}>
           <div className="min-w-0">
-            <p className="text-xs text-slate-500 dark:text-slate-400">{c.deck}{c.known ? ' · learned' : ''}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{c.deck}{c.due ? (isDue(c, today) ? ' · due today' : ` · next ${new Date(c.due + 'T00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`) : ''}</p>
             <p className="font-semibold">{c.front}</p>
             <p className="text-sm text-slate-600 dark:text-slate-300">{c.back}</p>
           </div>
@@ -248,7 +403,7 @@ export function MyStudyPage() {
       <PageHeader
         crumbs={[{ label: 'Home', to: '/' }, { label: 'My Study' }]}
         title="My Study"
-        description="Your streak, exam countdowns, saved subjects and flashcards. Everything is saved privately in this browser."
+        description="Your streak, daily goal, syllabus progress, exam countdowns, saved subjects and spaced-repetition flashcards. Everything is saved privately in this browser."
       />
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         <div role="tablist" className="flex flex-wrap gap-2">
@@ -264,6 +419,7 @@ export function MyStudyPage() {
           })}
         </div>
         {tab === 'overview' && <Overview log={log} exams={exams} />}
+        {tab === 'progress' && <ProgressTab />}
         {tab === 'exams' && <Exams exams={exams} setExams={setExams} />}
         {tab === 'saved' && <Saved />}
         {tab === 'cards' && <Flashcards />}

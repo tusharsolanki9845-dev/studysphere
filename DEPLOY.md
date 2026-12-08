@@ -79,3 +79,44 @@ Run `npm ci`, then `npm run dev`. Leave `VITE_API_BASE_URL` empty for the local 
 - The free database holds user-added content only. The built-in school, course and syllabus data ships with the code.
 - The interface is English. Translating it is a separate piece of work.
 - Study streaks, flashcards, exams and school progress are stored in each visitor's own browser and do not sync across devices.
+
+---
+
+## Deploy everything on Cloudflare (Worker + D1, no Render)
+
+One Worker serves the React app **and** the API from the same origin, and stores community uploads in Cloudflare D1.
+Pages (`studysphere-44q.pages.dev`) can keep running until you switch the domain over.
+
+```bash
+npm ci
+npx wrangler login
+
+# 1. (Already created: studysphere, id is in wrangler.jsonc. Skip if you use this project as-is.)
+# npx wrangler d1 create studysphere
+
+# 2. Create the tables
+npm run db:migrate
+
+# 3. Set the admin token (16+ random characters). Never commit it.
+npx wrangler secret put ADMIN_TOKEN
+
+# 4. Build the app and deploy the Worker
+npm run worker:deploy
+```
+
+Local test: put `ADMIN_TOKEN=some-long-local-token` in `.dev.vars`, then `npm run db:migrate:local && npm run worker:dev`.
+
+### Moderation
+- Every public note, paper and blueprint is saved as **pending** and is invisible until approved.
+- Open `/admin`, sign in with `ADMIN_TOKEN`, then approve, reject or delete submissions and handle contact messages.
+- Bundled editorial content is never touched by the review tools.
+- Without `ADMIN_TOKEN` the admin API is switched off (it returns 404).
+
+### Data retention
+A daily cron deletes contact messages and rejected uploads older than `RETENTION_DAYS` (default 90, set in `wrangler.jsonc`).
+
+### If you keep the frontend on Pages
+Build with `VITE_API_BASE_URL=https://<your-worker>.workers.dev` and set the Worker variable `FRONTEND_ORIGINS=https://studysphere-44q.pages.dev` so CORS allows it.
+
+### Rate limits
+The built-in limiter is per Worker instance. For a hard limit, add a Cloudflare WAF rate-limiting rule on `/api/*` (free plan includes one).

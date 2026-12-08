@@ -73,6 +73,8 @@ export interface Subject {
   units: Unit[];
 }
 
+export type ModerationStatus = 'pending' | 'approved' | 'rejected';
+
 export interface StudyNote {
   id: string;
   title: string;
@@ -85,6 +87,8 @@ export interface StudyNote {
   resourceUrl?: string;
   featured: boolean;
   publishedAt: string;
+  /** Moderation state. Missing means approved (bundled and pre-moderation content). */
+  status?: ModerationStatus;
 }
 
 export interface PyqQuestion {
@@ -114,6 +118,8 @@ export interface PyqPaper {
   resourceUrl?: string;
   featured: boolean;
   publishedAt: string;
+  /** Moderation state. Missing means approved (bundled and pre-moderation content). */
+  status?: ModerationStatus;
 }
 
 export interface Announcement {

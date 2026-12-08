@@ -1,10 +1,25 @@
 import type {
   CatalogData,
   ContactSubmission,
+  ModerationStatus,
   PyqPaper,
   SearchResultItem,
   StudyNote,
 } from '../shared/types';
+
+export interface UploadReceipt {
+  ok: boolean;
+  id: string;
+  title: string;
+  status: ModerationStatus;
+  message: string;
+}
+
+export interface ReviewQueue {
+  notes: StudyNote[];
+  pyqs: PyqPaper[];
+  contacts: ContactSubmission[];
+}
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
 
@@ -53,8 +68,8 @@ export const api = {
       resourceUrl?: string;
       confirmedOriginal: boolean;
     }
-  ): Promise<StudyNote> {
-    return requestJson<StudyNote>(`/api/subjects/${encodeURIComponent(subjectCode)}/notes`, {
+  ): Promise<UploadReceipt> {
+    return requestJson<UploadReceipt>(`/api/subjects/${encodeURIComponent(subjectCode)}/notes`, {
       method: 'POST',
       body: JSON.stringify(payload),
     });
@@ -72,8 +87,8 @@ export const api = {
       resourceUrl?: string;
       confirmedOriginal: boolean;
     }
-  ): Promise<PyqPaper> {
-    return requestJson<PyqPaper>(`/api/subjects/${encodeURIComponent(subjectCode)}/pyqs`, {
+  ): Promise<UploadReceipt> {
+    return requestJson<UploadReceipt>(`/api/subjects/${encodeURIComponent(subjectCode)}/pyqs`, {
       method: 'POST',
       body: JSON.stringify(payload),
     });
@@ -89,6 +104,30 @@ export const api = {
     return requestJson('/api/contact', {
       method: 'POST',
       body: JSON.stringify(payload),
+    });
+  },
+
+  // ---- Admin (token is kept in sessionStorage by the Admin page, never in the bundle) ----
+  adminQueue(token: string): Promise<ReviewQueue> {
+    return requestJson<ReviewQueue>('/api/admin/submissions', {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    });
+  },
+
+  adminReview(token: string, kind: 'note' | 'pyq', id: string, action: 'approve' | 'reject' | 'delete') {
+    return requestJson<{ ok: boolean }>('/api/admin/review', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ kind, id, action }),
+    });
+  },
+
+  adminContact(token: string, id: string, action: 'reviewed' | 'delete') {
+    return requestJson<{ ok: boolean }>('/api/admin/contact', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ id, action }),
     });
   },
 };

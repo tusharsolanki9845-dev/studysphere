@@ -5,6 +5,7 @@ import { FocusProvider } from './lib/focusContext';
 import { HierarchyProvider } from './lib/hierarchyContext';
 import { RouterProvider, useRouter } from './lib/router';
 import { ThemeProvider } from './lib/themeContext';
+import { AdminPage } from './pages/AdminPage';
 import { AboutPage } from './pages/AboutPage';
 import { AktuPage } from './pages/AktuPage';
 import { ContactPage } from './pages/ContactPage';
@@ -46,6 +47,7 @@ function AppRoutes() {
   if (pathname === '/tools') return <ToolsPage />;
   if (pathname === '/my-study') return <MyStudyPage />;
   if (pathname === '/school') return <SchoolPage />;
+  if (pathname === '/admin') return <AdminPage />;
   if (pathname === '/about') return <AboutPage />;
   if (pathname === '/contact') return <ContactPage />;
   if (pathname === '/privacy-policy') return <PrivacyPolicyPage />;
