@@ -1,78 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Search, X } from 'lucide-react';
+import { searchCatalog } from '../api/search';
 import { api } from '../lib/api';
 import { useCatalog } from '../lib/catalogContext';
 import { useRouter } from '../lib/router';
-import type { CatalogData, SearchResultItem } from '../shared/types';
+import type { SearchResultItem } from '../shared/types';
 
-function searchCachedCatalog(catalog: CatalogData, rawQuery: string): SearchResultItem[] {
+function searchCachedCatalog(catalog: Parameters<typeof searchCatalog>[0], rawQuery: string): SearchResultItem[] {
   const q = rawQuery.trim().toLowerCase();
   if (!q) return [];
-  const results: SearchResultItem[] = [];
-  const courseById = new Map(catalog.courses.map((c) => [c.id, c]));
-
-  for (const course of catalog.courses) {
-    if (
-      course.name.toLowerCase().includes(q) ||
-      course.shortName.toLowerCase().includes(q) ||
-      course.degreeLevel.toLowerCase().includes(q)
-    ) {
-      results.push({
-        type: 'course',
-        id: course.id,
-        title: `${course.shortName} — ${course.name}`,
-        subtitle: course.description,
-        route: `/courses/${encodeURIComponent(course.id)}`,
-        meta: `${course.degreeLevel} · Cached`,
-      });
-    }
-  }
-
-  for (const subject of catalog.subjects) {
-    const parentCourse = courseById.get(subject.courseId);
-    if (
-      subject.code.toLowerCase().includes(q) ||
-      subject.name.toLowerCase().includes(q) ||
-      subject.summary.toLowerCase().includes(q)
-    ) {
-      results.push({
-        type: 'subject',
-        id: subject.id,
-        title: `${subject.code} — ${subject.name}`,
-        subtitle: subject.summary,
-        route: `/subjects/${encodeURIComponent(subject.code)}`,
-        meta: `${parentCourse?.shortName ?? 'Course'} · Cached`,
-      });
-    }
-  }
-
-  for (const note of catalog.notes) {
-    if (note.title.toLowerCase().includes(q) || note.subjectCode.toLowerCase().includes(q)) {
-      results.push({
-        type: 'note',
-        id: note.id,
-        title: note.title,
-        subtitle: note.summary,
-        route: `/subjects/${encodeURIComponent(note.subjectCode)}?tab=notes`,
-        meta: `Study Note · ${note.subjectCode}`,
-      });
-    }
-  }
-
-  for (const pyq of catalog.pyqs) {
-    if (pyq.title.toLowerCase().includes(q) || pyq.subjectCode.toLowerCase().includes(q)) {
-      results.push({
-        type: 'pyq',
-        id: pyq.id,
-        title: pyq.title,
-        subtitle: `${pyq.examSession} ${pyq.examYear} · ${pyq.paperType}`,
-        route: `/subjects/${encodeURIComponent(pyq.subjectCode)}?tab=pyq`,
-        meta: `PYQ · ${pyq.subjectCode}`,
-      });
-    }
-  }
-
-  return results.slice(0, 12);
+  return searchCatalog(catalog, q, 1, 12).results;
 }
 
 interface SearchBarProps {

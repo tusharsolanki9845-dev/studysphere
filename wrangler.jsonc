@@ -18,5 +18,11 @@
     }
   ],
   "triggers": { "crons": ["17 3 * * *"] },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
   "vars": { "RETENTION_DAYS": "90" }
 }

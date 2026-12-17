@@ -267,9 +267,9 @@ export function HeaderSearch({
             if (query.trim()) setOpen(true);
           }}
           onKeyDown={handleKeyDown}
-          placeholder="Search subjects, notes, PYQs..."
+          placeholder="Search subjects, notes…"
           aria-label="Global search across subjects, notes, and PYQ materials"
-          className="w-full h-9 pl-9 pr-14 rounded-lg bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-[#0F172A] dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-[#1D4ED8] dark:focus:border-blue-400 focus:ring-2 focus:ring-[#1D4ED8]/15 dark:focus:ring-blue-400/20 focus:outline-none transition-colors"
+          className="w-full h-9 pl-9 pr-14 rounded-lg bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-xs text-[#0F172A] dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-[#1D4ED8] dark:focus:border-blue-400 focus:ring-2 focus:ring-[#1D4ED8]/15 dark:focus:ring-blue-400/20 focus:outline-none transition-colors"
         />
 
         {query ? (

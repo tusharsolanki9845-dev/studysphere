@@ -6,6 +6,7 @@ import path from 'path';
 import { createCorsMiddleware } from './src/server/cors';
 import { createApiRouter } from './src/server/routes';
 import { catalogStore } from './src/server/store';
+import { buildRobotsTxt, buildSitemapXml } from './src/shared/siteRoutes';
 
 dotenv.config();
 
@@ -60,7 +61,7 @@ async function startServer(): Promise<void> {
       res.status(400).type('text/plain').send('Set a valid APP_URL or send a valid Host header.');
       return;
     }
-    res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\nSitemap: ${base}/sitemap.xml\n`);
+    res.type('text/plain').send(buildRobotsTxt(base));
   });
 
   app.get('/sitemap.xml', (req, res) => {
@@ -69,14 +70,7 @@ async function startServer(): Promise<void> {
       res.status(400).type('text/plain').send('Set a valid APP_URL or send a valid Host header.');
       return;
     }
-    const pages = ['/', '/school', '/courses', '/subjects', '/syllabus', '/notes', '/pyq', '/tools', '/my-study', '/about', '/contact'];
-    res
-      .type('application/xml')
-      .send(
-        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages
-          .map((p) => `  <url><loc>${base}${p}</loc></url>`)
-          .join('\n')}\n</urlset>\n`
-      );
+    res.type('application/xml').send(buildSitemapXml(base));
   });
 
   if (!isProduction) {

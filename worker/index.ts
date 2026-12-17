@@ -1,4 +1,5 @@
 import { handleApi } from '../src/api/handler';
+import { buildRobotsTxt, buildSitemapXml } from '../src/shared/siteRoutes';
 import { D1Repo, type D1Database } from './d1Repo';
 
 interface Fetcher { fetch(request: Request): Promise<Response> }
@@ -15,7 +16,20 @@ interface Env {
   APP_URL?: string;
 }
 
-const PAGES = ['/', '/school', '/courses', '/subjects', '/syllabus', '/notes', '/pyq', '/tools', '/my-study', '/about', '/contact'];
+const STATIC_SECURITY_HEADERS: Record<string, string> = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'X-Frame-Options': 'DENY',
+};
+
+function withSecurityHeaders(res: Response): Response {
+  const next = new Response(res.body, res);
+  for (const [key, value] of Object.entries(STATIC_SECURITY_HEADERS)) {
+    if (!next.headers.has(key)) next.headers.set(key, value);
+  }
+  return next;
+}
 
 function siteOrigin(request: Request, env: Env): string {
   try {
@@ -37,18 +51,19 @@ export default {
 
     if (url.pathname === '/robots.txt') {
       const base = siteOrigin(request, env);
-      return new Response(`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\nSitemap: ${base}/sitemap.xml\n`, {
-        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      return new Response(buildRobotsTxt(base), {
+        headers: { 'Content-Type': 'text/plain; charset=utf-8', ...STATIC_SECURITY_HEADERS },
       });
     }
 
     if (url.pathname === '/sitemap.xml') {
       const base = siteOrigin(request, env);
-      const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${PAGES.map((p) => `  <url><loc>${base}${p}</loc></url>`).join('\n')}\n</urlset>\n`;
-      return new Response(body, { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
+      return new Response(buildSitemapXml(base), {
+        headers: { 'Content-Type': 'application/xml; charset=utf-8', ...STATIC_SECURITY_HEADERS },
+      });
     }
 
-    return env.ASSETS.fetch(request);
+    return withSecurityHeaders(await env.ASSETS.fetch(request));
   },
 
   /** Daily cron: apply the data-retention policy for contact messages and rejected uploads. */

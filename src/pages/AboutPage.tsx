@@ -1,9 +1,12 @@
 import { ArrowRight, ExternalLink } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
+import { useCatalog } from '../lib/catalogContext';
 import { Link } from '../lib/router';
 import { OFFICIAL_FREE_SOURCES } from '../shared/officialSources';
 
 export function AboutPage() {
+  const { catalog } = useCatalog();
+  const activeUniCount = catalog.universities.filter((u) => u.status === 'active').length;
   return (
     <div>
       <PageHeader
@@ -24,8 +27,9 @@ export function AboutPage() {
             friction with one structured, calm, distraction-free workspace.
           </p>
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-            Every supported programme — AKTU B.Tech, Mumbai University B.E., Anna University B.E.
-            R2021, and CBSE Class 12 — receives equal platform features: a dedicated Course Hub,
+            Every active programme across {activeUniCount} institutions and {catalog.courses.length} listed
+            pathways — covering B.Tech, B.E., BCA, MCA, MBA, BBA, B.Pharm, B.Sc, B.Com, Diploma,
+            and Classes 3–12 — receives equal platform features: a dedicated Course Hub,
             seven-level Academic Hierarchy Explorer, unit-by-unit Syllabus Explorer, original
             Markdown Study Notes, 70-mark PYQ Blueprints, Do Not Disturb Focus Mode, and local Study
             Tools.
@@ -118,7 +122,7 @@ export function AboutPage() {
             to="/courses"
             className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#0F172A] dark:bg-blue-600 text-white text-sm font-medium hover:bg-[#1B2A4A] dark:hover:bg-blue-500 transition-colors"
           >
-            <span>Explore All 12 Courses</span>
+            <span>Explore All {catalog.courses.length} Courses</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
           <Link

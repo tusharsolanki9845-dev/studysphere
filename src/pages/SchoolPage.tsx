@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Check, Download, GraduationCap, Info } from 'lucide-react';
+import { ArrowLeft, Download, ExternalLink, GraduationCap, Info } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { downloadTextFile } from '../components/StudyNoteContent';
 import { useRouter } from '../lib/router';
 import { KEYS, addStudyMinutes, useStored } from '../lib/studyStore';
+import { OFFICIAL_FREE_SOURCES } from '../shared/officialSources';
 import { BOARD_NOTES, SCHOOL_BOARDS, type BoardKind } from '../shared/schoolBoards';
 import {
   CLASS_BANDS,
@@ -15,7 +16,6 @@ import {
   type Stream,
 } from '../shared/schoolCurriculum';
 
-const PROGRESS_KEY = 'studysphere_school_progress_v1';
 const KIND_LABEL: Record<BoardKind, string> = {
   national: 'National boards',
   international: 'International boards in India',
@@ -27,7 +27,7 @@ const ghost =
 const STREAMS: Stream[] = ['PCM', 'PCB', 'COM', 'HUM'];
 
 export function SchoolPage() {
-  const { getParam } = useRouter();
+  const { getParam, search } = useRouter();
   const [boardId, setBoardId] = useState(() => (SCHOOL_BOARDS.some((b) => b.id === getParam('board')) ? getParam('board')! : 'cbse'));
   const [classNum, setClassNum] = useState(() => {
     const n = Number(getParam('class'));
@@ -45,7 +45,24 @@ export function SchoolPage() {
     const subj = getParam('subject');
     return subj && n >= 3 && n <= 12 ? `${n}|${subj}` : null;
   });
-  const [progress, setProgress] = useStored<Record<string, number[]>>(PROGRESS_KEY, {});
+  const [progress, setProgress] = useStored<Record<string, number[]>>(KEYS.school, {});
+
+  useEffect(() => {
+    const paramBoard = getParam('board');
+    if (paramBoard && SCHOOL_BOARDS.some((b) => b.id === paramBoard)) setBoardId(paramBoard);
+    const n = Number(getParam('class'));
+    const subj = getParam('subject');
+    if (n >= 3 && n <= 12) {
+      setClassNum(n);
+      if (subj) {
+        const hit = SCHOOL_SUBJECTS.find((s) => s.key === `${n}|${subj}`);
+        if (hit && hit.streams !== 'all') setStream(hit.streams[0]);
+        setOpenKey(`${n}|${subj}`);
+      }
+    }
+    const givenStream = getParam('stream') as Stream;
+    if (STREAMS.includes(givenStream)) setStream(givenStream);
+  }, [search, getParam]);
 
   // Keep the address bar shareable without adding history entries or scrolling.
   useEffect(() => {
@@ -102,7 +119,7 @@ export function SchoolPage() {
             <Info className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>
               Chapters below follow the common national (NCERT-style) framework, which most boards build on. Your board may reorder, merge,
-              add or drop chapters, and regional-language subjects are not listed. Always confirm with the latest syllabus from your board or school.
+              add or drop chapters, and optional or state-specific regional subjects may vary. Always confirm with the latest syllabus from your board or school.
             </span>
           </p>
         </div>
@@ -185,17 +202,14 @@ export function SchoolPage() {
             {open.chapters.map((c, i) => {
               const done = doneOf(open).includes(i);
               return (
-                <div key={c.title} className={`${card} p-4 flex gap-3`}>
-                  <button
-                    type="button"
-                    role="checkbox"
-                    aria-checked={done}
+                <div key={c.title} className={`${card} p-4 flex items-start gap-3`}>
+                  <input
+                    type="checkbox"
+                    checked={done}
                     aria-label={`Mark ${c.title} as revised`}
-                    onClick={() => toggleChapter(open, i)}
-                    className={`mt-0.5 w-6 h-6 shrink-0 rounded-md border flex items-center justify-center ${done ? 'bg-green-600 border-green-600 text-white' : 'border-slate-300 dark:border-slate-600'}`}
-                  >
-                    {done && <Check className="w-4 h-4" />}
-                  </button>
+                    onChange={() => toggleChapter(open, i)}
+                    className="mt-1 w-5 h-5 shrink-0 rounded border-slate-300 dark:border-slate-600 accent-green-600 cursor-pointer"
+                  />
                   <div className="min-w-0">
                     <p className={`font-semibold ${done ? 'line-through text-slate-500 dark:text-slate-400' : ''}`}>{i + 1}. {c.title}</p>
                     <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600 dark:text-slate-300">
@@ -207,6 +221,34 @@ export function SchoolPage() {
             })}
           </div>
         )}
+
+        {/* Official Free School Portals */}
+        <section className={`${card} p-5 space-y-3`}>
+          <div>
+            <p className="text-xs font-mono text-[#1D4ED8] dark:text-blue-400">Official Free School Resources</p>
+            <h2 className="text-base font-bold mt-0.5">Verified textbooks, lessons & sample papers</h2>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {OFFICIAL_FREE_SOURCES.filter((s) => s.scope === 'school' || s.scope === 'all').map((src) => (
+              <a
+                key={src.id}
+                href={src.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-3.5 rounded-lg bg-[#F8FAFC] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-[#1D4ED8]/60 dark:hover:border-blue-500/60 transition-colors flex flex-col justify-between gap-2"
+              >
+                <div>
+                  <p className="text-xs font-semibold text-[#0F172A] dark:text-slate-100">{src.name}</p>
+                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{src.coverage}</p>
+                </div>
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-[#1D4ED8] dark:text-blue-400">
+                  <span>Open portal</span>
+                  <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                </span>
+              </a>
+            ))}
+          </div>
+        </section>
       </div>
     </div>
   );

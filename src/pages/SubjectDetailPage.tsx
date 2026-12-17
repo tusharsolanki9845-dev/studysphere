@@ -77,6 +77,7 @@ export function SubjectDetailPage({ subjectCode }: SubjectDetailPageProps) {
 
   // PYQ tab state
   const [pyqSessionFilter, setPyqSessionFilter] = useState<string>('ALL');
+  const [showAllFreeSources, setShowAllFreeSources] = useState<boolean>(false);
   const [showPyqUpload, setShowPyqUpload] = useState<boolean>(false);
   const [pyqTitle, setPyqTitle] = useState('');
   const [pyqYear, setPyqYear] = useState<number>(2025);
@@ -455,7 +456,8 @@ export function SubjectDetailPage({ subjectCode }: SubjectDetailPageProps) {
             <div>
               <p className="text-slate-500 dark:text-slate-400">Resources</p>
               <p className="mt-0.5 text-sm font-semibold font-mono tabular-nums text-[#1D4ED8] dark:text-blue-400">
-                {subjectNotes.length} Notes · {subjectPyqs.length} Papers
+                {subjectNotes.length} {subjectNotes.length === 1 ? 'Note' : 'Notes'} ·{' '}
+                {subjectPyqs.length} {subjectPyqs.length === 1 ? 'Paper' : 'Papers'}
               </p>
             </div>
             <div>
@@ -467,12 +469,12 @@ export function SubjectDetailPage({ subjectCode }: SubjectDetailPageProps) {
           </div>
         )}
 
-        {/* Distinct Tab Bar: Syllabus | Notes | PYQs */}
-        <div className="no-print border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        {/* Distinct Tab Bar: Syllabus | Notes | PYQs | Quick Revision */}
+        <div className="no-print border-b border-slate-200 dark:border-slate-800">
           <div
             role="tablist"
             aria-label="Subject resource sections"
-            className="flex items-center gap-6 overflow-x-auto"
+            className="flex flex-wrap items-center gap-x-5 gap-y-2"
           >
             <button
               type="button"
@@ -540,7 +542,7 @@ export function SubjectDetailPage({ subjectCode }: SubjectDetailPageProps) {
               }`}
             >
               <ExternalLink className="w-4 h-4" aria-hidden="true" />
-              <span>Quick Revision & Open Links</span>
+              <span>Quick Revision & Links</span>
             </button>
           </div>
         </div>
@@ -1330,14 +1332,16 @@ export function SubjectDetailPage({ subjectCode }: SubjectDetailPageProps) {
         {/* ==================== TAB 4: QUICK REVISION & OPEN LINKS ==================== */}
         {activeTab === 'resources' && (() => {
           const uniObj = catalog.universities.find((u) => u.id === subject.universityId);
-          const openLinks = [
-            ...OFFICIAL_FREE_SOURCES.map((source) => ({
-              title: source.name,
-              org: source.category,
-              desc: `${source.coverage} Use the canonical source alongside ${subject.name}.`,
-              licenseNote: source.licenseNote,
-              url: source.url,
-            })),
+          const courseObj = catalog.courses.find((c) => c.id === subject.courseId);
+          const isSchoolSubject = courseObj?.degreeLevel === 'Secondary';
+
+          const relevantSources = OFFICIAL_FREE_SOURCES.filter((source) => {
+            if (showAllFreeSources) return true;
+            if (isSchoolSubject) return source.scope === 'school' || source.scope === 'all';
+            return source.scope !== 'school';
+          });
+
+          const rawLinks = [
             ...(uniObj?.officialDomain
               ? [
                   {
@@ -1349,7 +1353,27 @@ export function SubjectDetailPage({ subjectCode }: SubjectDetailPageProps) {
                   },
                 ]
               : []),
+            ...relevantSources.map((source) => ({
+              title: source.name,
+              org: source.category,
+              desc: `${source.coverage} Use the canonical source alongside ${subject.name}.`,
+              licenseNote: source.licenseNote,
+              url: source.url,
+            })),
           ];
+
+          const seenHosts = new Set<string>();
+          const openLinks = rawLinks.filter((item) => {
+            try {
+              const u = new URL(item.url);
+              const key = `${u.hostname.replace(/^www\./, '').toLowerCase()}${u.pathname.replace(/\/+$/, '')}`;
+              if (seenHosts.has(key)) return false;
+              seenHosts.add(key);
+              return true;
+            } catch {
+              return true;
+            }
+          });
 
           const handleDownloadRevisionSheet = () => {
             const lines = [
@@ -1401,17 +1425,25 @@ export function SubjectDetailPage({ subjectCode }: SubjectDetailPageProps) {
               </div>
 
               <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
-                <div>
-                  <p className="text-xs font-medium text-[#5B21B6] dark:text-violet-400">
-                    Copyright-Safe Official & Open Courseware Links
-                  </p>
-                  <h3 className="mt-1 text-base font-bold text-[#0F172A] dark:text-slate-100">
-                    Free learning resources for {subject.name}
-                  </h3>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    StudySphere links directly to authorized free platforms instead of scraping or
-                    mirroring copyrighted third-party websites.
-                  </p>
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-medium text-[#5B21B6] dark:text-violet-400">
+                      Copyright-Safe Official & Open Courseware Links
+                    </p>
+                    <h3 className="mt-1 text-base font-bold text-[#0F172A] dark:text-slate-100">
+                      Free learning resources for {subject.name}
+                    </h3>
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      Showing {openLinks.length} official portals matched to {courseObj?.shortName ?? 'this subject'} — never scraped or mirrored illegally.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowAllFreeSources((prev) => !prev)}
+                    className="text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 hover:underline whitespace-nowrap self-start sm:self-end"
+                  >
+                    {showAllFreeSources ? 'Show matched portals only' : `Show all ${OFFICIAL_FREE_SOURCES.length} free portals`}
+                  </button>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

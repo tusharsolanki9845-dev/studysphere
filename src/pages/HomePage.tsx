@@ -43,14 +43,38 @@ export function HomePage() {
   const [selectedSem, setSelectedSem] = useState<number>(3);
   const [expandedSubjectId, setExpandedSubjectId] = useState<string>('sub-bcs301');
   const [homeCourseLevel, setHomeCourseLevel] = useState<string>('ALL');
+  const [homeUniFilter, setHomeUniFilter] = useState<'ALL' | 'uni-aktu' | 'uni-ccsu' | 'OTHER'>('ALL');
+  const [showPlannedHomeCourses, setShowPlannedHomeCourses] = useState<boolean>(false);
+  const [sourceFilter, setSourceFilter] = useState<'all' | 'higher-ed' | 'engineering' | 'school'>('all');
+  const [showAllSources, setShowAllSources] = useState<boolean>(false);
 
-  const visibleHomeCourses = useMemo(
+  const activeHomeCourses = useMemo(
     () =>
-      homeCourseLevel === 'ALL'
-        ? catalog.courses
-        : catalog.courses.filter((c) => c.degreeLevel === homeCourseLevel),
-    [catalog.courses, homeCourseLevel]
+      catalog.courses.filter((c) => {
+        const uni = catalog.universities.find((u) => u.id === c.universityId);
+        return uni?.status === 'active' && catalog.subjects.some((s) => s.courseId === c.id);
+      }),
+    [catalog.courses, catalog.universities, catalog.subjects]
   );
+
+  const visibleHomeCourses = useMemo(() => {
+    const base = showPlannedHomeCourses ? catalog.courses : activeHomeCourses;
+    return base.filter((c) => {
+      if (homeCourseLevel !== 'ALL' && c.degreeLevel !== homeCourseLevel) return false;
+      if (homeUniFilter === 'uni-aktu' && c.universityId !== 'uni-aktu') return false;
+      if (homeUniFilter === 'uni-ccsu' && c.universityId !== 'uni-ccsu') return false;
+      if (homeUniFilter === 'OTHER' && (c.universityId === 'uni-aktu' || c.universityId === 'uni-ccsu')) return false;
+      return true;
+    });
+  }, [catalog.courses, activeHomeCourses, showPlannedHomeCourses, homeCourseLevel, homeUniFilter]);
+
+  const filteredSources = useMemo(() => {
+    const base =
+      sourceFilter === 'all'
+        ? OFFICIAL_FREE_SOURCES
+        : OFFICIAL_FREE_SOURCES.filter((s) => s.scope === sourceFilter || s.scope === 'all');
+    return showAllSources || sourceFilter !== 'all' ? base : base.slice(0, 8);
+  }, [sourceFilter, showAllSources]);
 
   const activeCourse = useMemo(
     () => catalog.courses.find((c) => c.id === selectedCourseId) ?? catalog.courses[0],
@@ -286,27 +310,63 @@ export function HomePage() {
           </Link>
         </div>
 
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[
+              { id: 'ALL', label: `All (${(showPlannedHomeCourses ? catalog.courses : activeHomeCourses).length})` },
+              { id: 'Undergraduate', label: 'Undergraduate' },
+              { id: 'Postgraduate', label: 'Postgraduate' },
+              { id: 'Diploma', label: 'Diploma' },
+              { id: 'Secondary', label: 'Secondary' },
+            ].map((lvl) => {
+              const active = homeCourseLevel === lvl.id;
+              return (
+                <button
+                  key={lvl.id}
+                  type="button"
+                  onClick={() => setHomeCourseLevel(lvl.id)}
+                  className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+                    active
+                      ? 'bg-[#0F172A] dark:bg-blue-600 text-white'
+                      : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-[#1D4ED8]/50'
+                  }`}
+                >
+                  {lvl.label}
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowPlannedHomeCourses((prev) => !prev)}
+            className="text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 hover:underline whitespace-nowrap"
+          >
+            {showPlannedHomeCourses
+              ? `Show active hubs only (${activeHomeCourses.length})`
+              : `Include planned roadmap (+${catalog.courses.length - activeHomeCourses.length})`}
+          </button>
+        </div>
+
         <div className="flex flex-wrap items-center gap-1.5 mb-6">
           {[
-            { id: 'ALL', label: `All (${catalog.courses.length})` },
-            { id: 'Undergraduate', label: 'Undergraduate' },
-            { id: 'Postgraduate', label: 'Postgraduate' },
-            { id: 'Diploma', label: 'Diploma' },
-            { id: 'Secondary', label: 'Secondary' },
-          ].map((lvl) => {
-            const active = homeCourseLevel === lvl.id;
+            { id: 'ALL', label: 'All Universities' },
+            { id: 'uni-aktu', label: `AKTU (${activeHomeCourses.filter((c) => c.universityId === 'uni-aktu').length})` },
+            { id: 'uni-ccsu', label: `CCSU Meerut (${activeHomeCourses.filter((c) => c.universityId === 'uni-ccsu').length})` },
+            { id: 'OTHER', label: 'MU · Anna · DU · BTEUP · CBSE' },
+          ].map((uniOpt) => {
+            const active = homeUniFilter === uniOpt.id;
             return (
               <button
-                key={lvl.id}
+                key={uniOpt.id}
                 type="button"
-                onClick={() => setHomeCourseLevel(lvl.id)}
-                className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+                onClick={() => setHomeUniFilter(uniOpt.id as typeof homeUniFilter)}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                   active
-                    ? 'bg-[#0F172A] dark:bg-blue-600 text-white'
-                    : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-[#1D4ED8]/50'
+                    ? 'bg-[#1D4ED8] text-white'
+                    : 'bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                 }`}
               >
-                {lvl.label}
+                {uniOpt.label}
               </button>
             );
           })}
@@ -317,9 +377,9 @@ export function HomePage() {
             const uni = catalog.universities.find((u) => u.id === course.universityId);
             const courseBranches = catalog.branches.filter((b) => b.courseId === course.id);
             const courseSubjects = catalog.subjects.filter((s) => s.courseId === course.id);
-            const codes = new Set(courseSubjects.map((s) => s.code));
-            const noteCount = catalog.notes.filter((n) => codes.has(n.subjectCode)).length;
-            const pyqCount = catalog.pyqs.filter((p) => codes.has(p.subjectCode)).length;
+            const codes = new Set(courseSubjects.map((s) => s.code.toUpperCase()));
+            const noteCount = catalog.notes.filter((n) => codes.has(n.subjectCode.toUpperCase())).length;
+            const pyqCount = catalog.pyqs.filter((p) => codes.has(p.subjectCode.toUpperCase())).length;
 
             return (
               <article
@@ -333,8 +393,14 @@ export function HomePage() {
                     </span>
                     <span className="font-mono tabular-nums">
                       {courseBranches.length}{' '}
-                      {course.degreeLevel === 'Secondary' ? 'Streams' : 'Branches'} ·{' '}
-                      {courseSubjects.length} Subjects
+                      {course.degreeLevel === 'Secondary'
+                        ? courseBranches.length === 1
+                          ? 'Stream'
+                          : 'Streams'
+                        : courseBranches.length === 1
+                          ? 'Branch'
+                          : 'Branches'}{' '}
+                      · {courseSubjects.length} {courseSubjects.length === 1 ? 'Subject' : 'Subjects'}
                     </span>
                   </div>
 
@@ -449,10 +515,11 @@ export function HomePage() {
             </Link>
           </div>
 
-          {/* Step 1: Course Tabs */}
+          {/* Step 1: Course Tabs (Active Study Hubs) */}
           <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-4 border-b border-slate-200 dark:border-slate-800">
-            {catalog.courses.map((course) => {
+            {activeHomeCourses.map((course) => {
               const active = course.id === activeCourse?.id;
+              const u = catalog.universities.find((uni) => uni.id === course.universityId);
               return (
                 <button
                   key={course.id}
@@ -464,7 +531,7 @@ export function HomePage() {
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-700'
                   }`}
                 >
-                  {course.shortName}
+                  {u?.shortName ? `${u.shortName} · ` : ''}{course.shortName}
                 </button>
               );
             })}
@@ -721,8 +788,8 @@ export function HomePage() {
                   Practical academic tools for every course
                 </h2>
                 <p className="mt-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Zero-signup, browser-local utilities tuned for AKTU, Mumbai University, Anna
-                  University, and CBSE Class 12 — zero cloud account or paid tier required.
+                  Zero-signup, browser-local utilities tuned for all {activeHomeCourses.length} active
+                  study hubs — zero cloud account or paid tier required.
                 </p>
               </div>
               {!dndEnabled && (
@@ -846,8 +913,44 @@ export function HomePage() {
               </Link>
             </div>
 
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { id: 'all', label: `All Sources (${OFFICIAL_FREE_SOURCES.length})` },
+                  { id: 'engineering', label: 'Engineering & Coding' },
+                  { id: 'higher-ed', label: 'University & PG' },
+                  { id: 'school', label: 'School (Classes 3–12)' },
+                ].map((tab) => {
+                  const active = sourceFilter === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setSourceFilter(tab.id as typeof sourceFilter)}
+                      className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+                        active
+                          ? 'bg-[#0F172A] dark:bg-blue-600 text-white'
+                          : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-[#1D4ED8]/50'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+              {sourceFilter === 'all' && OFFICIAL_FREE_SOURCES.length > 8 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllSources((prev) => !prev)}
+                  className="text-xs font-semibold text-[#1D4ED8] dark:text-blue-400 hover:underline whitespace-nowrap"
+                >
+                  {showAllSources ? 'Show top 8 sources' : `Show all ${OFFICIAL_FREE_SOURCES.length} sources`}
+                </button>
+              )}
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {OFFICIAL_FREE_SOURCES.map((src) => (
+              {filteredSources.map((src) => (
                 <a
                   key={src.id}
                   href={src.url}

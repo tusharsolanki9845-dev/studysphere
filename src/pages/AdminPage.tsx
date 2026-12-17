@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Inbox, LogOut, Trash2, X } from 'lucide-react';
+import { Check, Inbox, LogOut, RefreshCw, Trash2, X } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { api, type ReviewQueue } from '../lib/api';
 
@@ -101,7 +101,14 @@ export function AdminPage() {
               <p className="text-sm text-slate-500 dark:text-slate-400">
                 {queue ? `${queue.notes.length} notes · ${queue.pyqs.length} papers pending · ${queue.contacts.filter((c) => c.status === 'new').length} new messages` : 'Loading…'}
               </p>
-              <button type="button" className={`${btn} border-slate-300 dark:border-slate-700`} onClick={signOut}><LogOut className="w-4 h-4" />Sign out</button>
+              <div className="flex items-center gap-2">
+                <button type="button" className={`${btn} border-slate-300 dark:border-slate-700`} onClick={() => void load(token)}>
+                  <RefreshCw className="w-4 h-4" />Refresh
+                </button>
+                <button type="button" className={`${btn} border-slate-300 dark:border-slate-700`} onClick={signOut}>
+                  <LogOut className="w-4 h-4" />Sign out
+                </button>
+              </div>
             </div>
             {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
 
@@ -129,7 +136,7 @@ export function AdminPage() {
                     <p className="font-semibold">{p.title} <span className="text-xs font-normal text-slate-500">· {p.subjectCode} · {p.examSession} {p.examYear} · {p.paperType}</span></p>
                     <p className="text-sm text-slate-600 dark:text-slate-300">{p.authorNote}</p>
                     {p.resourceUrl && <a href={p.resourceUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-sm text-[#1D4ED8] dark:text-blue-400 break-all">{p.resourceUrl}</a>}
-                    {p.sections?.flatMap((s) => s.questions).slice(0, 8).map((q) => <p key={q.number} className="text-sm"><b>{q.number}.</b> {q.text}</p>)}
+                    {p.sections?.flatMap((s) => s.questions).slice(0, 8).map((q, idx) => <p key={`${p.id}-q-${idx}`} className="text-sm"><b>{q.number}.</b> {q.text}</p>)}
                     <ReviewButtons disabled={busy === p.id}
                       onApprove={() => act(p.id, () => api.adminReview(token, 'pyq', p.id, 'approve'))}
                       onReject={() => act(p.id, () => api.adminReview(token, 'pyq', p.id, 'reject'))}

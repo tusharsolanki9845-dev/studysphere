@@ -4,6 +4,7 @@ import { PageHeader } from '../components/PageHeader';
 import { useCatalog } from '../lib/catalogContext';
 import { useFocusMode } from '../lib/focusContext';
 import { Link, useRouter } from '../lib/router';
+import { KEYS, useStored } from '../lib/studyStore';
 
 type ToolTab = 'sgpa' | 'attendance' | 'timer' | 'checklist';
 
@@ -30,19 +31,6 @@ const TEN_POINT_GRADES = [
   { label: 'C / D (Average · 5)', value: 5 },
   { label: 'F / RA (Fail · 0)', value: 0 },
 ];
-
-const CHECKLIST_STORAGE_KEY = 'studysphere_unit_checklist_v1';
-
-function loadChecklist(): Record<string, boolean> {
-  try {
-    const raw = window.localStorage.getItem(CHECKLIST_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return typeof parsed === 'object' && parsed !== null ? parsed : {};
-  } catch {
-    return {};
-  }
-}
 
 export function ToolsPage() {
   const { catalog } = useCatalog();
@@ -87,11 +75,19 @@ export function ToolsPage() {
     if (t && ['sgpa', 'attendance', 'timer', 'checklist'].includes(t)) {
       setActiveTab(t);
     }
+    const subParam = getParam('subject');
+    if (subParam) {
+      const sub = catalog.subjects.find((s) => s.code.toUpperCase() === subParam.toUpperCase());
+      if (sub) {
+        setSelectedCourseId(sub.courseId);
+        setChecklistSubjectCode(sub.code);
+      }
+    }
     const c = getParam('course');
     if (c && catalog.courses.some((course) => course.id === c)) {
       setSelectedCourseId(c);
     }
-  }, [search, getParam, catalog.courses]);
+  }, [search, getParam, catalog.courses, catalog.subjects]);
 
   const activeCourse = useMemo(
     () => catalog.courses.find((c) => c.id === selectedCourseId) ?? catalog.courses[0],
@@ -233,9 +229,7 @@ export function ToolsPage() {
     catalog.subjects[0]?.code ??
     'BCS301';
   const [checklistSubjectCode, setChecklistSubjectCode] = useState<string>(initialSubject);
-  const [checkedTopics, setCheckedTopics] = useState<Record<string, boolean>>(() =>
-    typeof window !== 'undefined' ? loadChecklist() : {}
-  );
+  const [checkedTopics, setCheckedTopics] = useStored<Record<string, boolean>>(KEYS.checklist, {});
 
   const checklistSubject = useMemo(
     () =>
@@ -251,15 +245,7 @@ export function ToolsPage() {
   );
 
   const toggleTopic = (topicId: string) => {
-    setCheckedTopics((prev) => {
-      const next = { ...prev, [topicId]: !prev[topicId] };
-      try {
-        window.localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Ignore storage quota issues
-      }
-      return next;
-    });
+    setCheckedTopics((prev) => ({ ...prev, [topicId]: !prev[topicId] }));
   };
 
   const checklistProgress = useMemo(() => {
@@ -352,14 +338,16 @@ export function ToolsPage() {
               onChange={(e) => handleCourseChange(e.target.value)}
               className="h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm font-medium text-[#0F172A] dark:text-slate-100 focus:border-[#1D4ED8] dark:focus:border-blue-400 focus:outline-none"
             >
-              {catalog.courses.map((c) => {
-                const u = catalog.universities.find((uni) => uni.id === c.universityId);
-                return (
-                  <option key={c.id} value={c.id}>
-                    {u?.shortName} — {c.shortName}
-                  </option>
-                );
-              })}
+              {catalog.courses
+                .filter((c) => catalog.subjects.some((s) => s.courseId === c.id))
+                .map((c) => {
+                  const u = catalog.universities.find((uni) => uni.id === c.universityId);
+                  return (
+                    <option key={c.id} value={c.id}>
+                      {u?.shortName} — {c.shortName}
+                    </option>
+                  );
+                })}
             </select>
           </div>
         </div>

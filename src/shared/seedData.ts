@@ -23,6 +23,15 @@ import {
   AKTU_EXPANDED_PYQS,
   AKTU_EXPANDED_SUBJECTS,
 } from './aktuExpandedContent';
+import {
+  AKTU_CCSU_BRANCHES,
+  AKTU_CCSU_NOTES,
+  AKTU_CCSU_PYQS,
+  AKTU_CCSU_SUBJECTS,
+  AKTU_EXTRA_COURSES,
+  CCSU_COURSES,
+  CCSU_UNIVERSITY,
+} from './aktuCcsuCatalog';
 
 export const INITIAL_CATALOG_DATA: CatalogData = {
   universities: [
@@ -78,6 +87,7 @@ export const INITIAL_CATALOG_DATA: CatalogData = {
         'Active Class 12 PCM Senior Secondary curriculum with chapter-wise syllabi, original formula revision guides, and board exam blueprints.',
       officialDomain: 'cbse.gov.in',
     },
+    CCSU_UNIVERSITY,
     ...WIDE_UNIVERSITIES,
     ...EXPANDED_UNIVERSITIES,
   ],
@@ -96,6 +106,8 @@ export const INITIAL_CATALOG_DATA: CatalogData = {
     },
     ...EXTENDED_COURSES,
     ...WIDE_COURSES,
+    ...AKTU_EXTRA_COURSES,
+    ...CCSU_COURSES,
     ...EXPANDED_COURSES,
   ],
   branches: [
@@ -155,6 +167,7 @@ export const INITIAL_CATALOG_DATA: CatalogData = {
     },
     ...EXTENDED_BRANCHES,
     ...WIDE_BRANCHES,
+    ...AKTU_CCSU_BRANCHES,
     ...EXPANDED_BRANCHES,
   ],
   subjects: [
@@ -1258,10 +1271,20 @@ export const INITIAL_CATALOG_DATA: CatalogData = {
     ...EXTENDED_SUBJECTS,
     ...WIDE_SUBJECTS,
     ...AKTU_EXPANDED_SUBJECTS,
+    ...AKTU_CCSU_SUBJECTS,
   ],
-  notes: [...INITIAL_NOTES, ...EXTENDED_NOTES, ...WIDE_NOTES, ...AKTU_EXPANDED_NOTES],
-  pyqs: [...INITIAL_PYQS, ...EXTENDED_PYQS, ...WIDE_PYQS, ...AKTU_EXPANDED_PYQS],
+  notes: [...INITIAL_NOTES, ...EXTENDED_NOTES, ...WIDE_NOTES, ...AKTU_EXPANDED_NOTES, ...AKTU_CCSU_NOTES],
+  pyqs: [...INITIAL_PYQS, ...EXTENDED_PYQS, ...WIDE_PYQS, ...AKTU_EXPANDED_PYQS, ...AKTU_CCSU_PYQS],
   announcements: [
+    {
+      id: 'ann-aktu-ccsu-2026',
+      title: 'Full AKTU & CCSU Meerut Course Suites Added',
+      category: 'Curriculum',
+      summary:
+        'Added M.Tech, M.Pharm, B.Arch, BHMCT, B.Voc, BFA, BFAD, and BBA for AKTU alongside 14 CCSU Meerut NEP-2020 and professional programmes (B.A., B.Sc., B.Com., BBA, BCA, LL.B., B.A. LL.B., B.Ed., B.Tech, M.A., M.Sc., M.Com., MBA, MCA).',
+      publishedAt: '2026-12-17',
+      pinned: true,
+    },
     {
       id: 'ann-aktu-expansion-2026',
       title: 'AKTU Upper-Semester Curriculum Coverage Expanded',

@@ -19,6 +19,8 @@ const LEVELS: Array<{ id: LevelFilter; label: string }> = [
 export function CoursesPage() {
   const { catalog } = useCatalog();
   const [levelFilter, setLevelFilter] = useState<LevelFilter>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'active' | 'all' | 'planned'>('active');
+  const [uniFilter, setUniFilter] = useState<'ALL' | 'uni-aktu' | 'uni-ccsu' | 'OTHER'>('ALL');
   const [query, setQuery] = useState('');
   const activeCount = catalog.courses.filter((course) => {
     const uni = catalog.universities.find((u) => u.id === course.universityId);
@@ -29,21 +31,31 @@ export function CoursesPage() {
   const filteredCourses = useMemo(() => {
     const q = query.trim().toLowerCase();
     return catalog.courses.filter((course) => {
+      const uni = catalog.universities.find((u) => u.id === course.universityId);
+      const isCourseActive = uni?.status === 'active';
+      // When searching by text, search across all programmes so planned universities remain discoverable.
+      if (!q) {
+        if (statusFilter === 'active' && !isCourseActive) return false;
+        if (statusFilter === 'planned' && isCourseActive) return false;
+      }
+      if (uniFilter === 'uni-aktu' && course.universityId !== 'uni-aktu') return false;
+      if (uniFilter === 'uni-ccsu' && course.universityId !== 'uni-ccsu') return false;
+      if (uniFilter === 'OTHER' && (course.universityId === 'uni-aktu' || course.universityId === 'uni-ccsu')) return false;
       if (levelFilter !== 'ALL' && course.degreeLevel !== levelFilter) return false;
       if (!q) return true;
-      const uni = catalog.universities.find((u) => u.id === course.universityId);
       const branches = catalog.branches.filter((b) => b.courseId === course.id);
       return (
         course.name.toLowerCase().includes(q) ||
         course.shortName.toLowerCase().includes(q) ||
         course.description.toLowerCase().includes(q) ||
         (uni?.shortName.toLowerCase().includes(q) ?? false) ||
+        (uni?.name.toLowerCase().includes(q) ?? false) ||
         branches.some(
           (b) => b.name.toLowerCase().includes(q) || b.code.toLowerCase().includes(q)
         )
       );
     });
-  }, [catalog.courses, catalog.universities, catalog.branches, levelFilter, query]);
+  }, [catalog.courses, catalog.universities, catalog.branches, levelFilter, statusFilter, uniFilter, query]);
 
   return (
     <div>
@@ -97,9 +109,51 @@ export function CoursesPage() {
               />
             </div>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            {activeCount} active hubs · {plannedCount} planned pathways · Planned entries are roadmap placeholders, not yet complete study collections.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[
+                { id: 'active', label: `Active Hubs (${activeCount})` },
+                { id: 'all', label: `All (${catalog.courses.length})` },
+                { id: 'planned', label: `Planned Roadmap (${plannedCount})` },
+              ].map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => setStatusFilter(st.id as typeof statusFilter)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                    statusFilter === st.id
+                      ? 'bg-[#1D4ED8] text-white'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  {st.label}
+                </button>
+              ))}
+              <span className="text-slate-300 dark:text-slate-700 mx-1" aria-hidden="true">|</span>
+              {[
+                { id: 'ALL', label: 'All Universities' },
+                { id: 'uni-aktu', label: 'AKTU' },
+                { id: 'uni-ccsu', label: 'CCSU Meerut' },
+                { id: 'OTHER', label: 'Other' },
+              ].map((uOpt) => (
+                <button
+                  key={uOpt.id}
+                  type="button"
+                  onClick={() => setUniFilter(uOpt.id as typeof uniFilter)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                    uniFilter === uOpt.id
+                      ? 'bg-[#0F172A] dark:bg-blue-600 text-white'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  {uOpt.label}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Planned entries are roadmap placeholders awaiting syllabus review.
+            </p>
+          </div>
         </div>
 
         {filteredCourses.length === 0 ? (

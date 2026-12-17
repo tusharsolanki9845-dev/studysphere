@@ -1,3 +1,5 @@
+export type SourceScope = 'all' | 'higher-ed' | 'engineering' | 'school';
+
 export interface OfficialAcademicSource {
   id: string;
   name: string;
@@ -5,6 +7,7 @@ export interface OfficialAcademicSource {
   coverage: string;
   url: string;
   licenseNote: string;
+  scope?: SourceScope;
 }
 
 /**
@@ -19,6 +22,25 @@ export const OFFICIAL_FREE_SOURCES: OfficialAcademicSource[] = [
     coverage: 'Datesheets, official syllabus circulars, academic calendar, and exam notices.',
     url: 'https://aktu.ac.in',
     licenseNote: 'Official portal link; StudySphere does not mirror university documents.',
+    scope: 'higher-ed',
+  },
+  {
+    id: 'src-ccsu',
+    name: 'CCSU Official Website',
+    category: 'Official University',
+    coverage: 'Chaudhary Charan Singh University, Meerut official campus/college syllabi, NEP circulars, and exam notices.',
+    url: 'https://www.ccsuniversity.ac.in',
+    licenseNote: 'Official portal link; StudySphere does not mirror university documents.',
+    scope: 'higher-ed',
+  },
+  {
+    id: 'src-ccsu-nep',
+    name: 'CCSU NEP-2020 Portal',
+    category: 'Official University',
+    coverage: 'CCSU Meerut NEP-2020 common minimum syllabi, subject code books, and co-curricular course guidelines.',
+    url: 'https://education-policy.ccsuniversity.ac.in',
+    licenseNote: 'Official CCSU NEP portal link; check latest department circulars.',
+    scope: 'higher-ed',
   },
   {
     id: 'src-nptel',
@@ -27,6 +49,7 @@ export const OFFICIAL_FREE_SOURCES: OfficialAcademicSource[] = [
     coverage: 'Free IIT/IISc engineering, science, and humanities courses and lecture modules.',
     url: 'https://nptel.ac.in/courses',
     licenseNote: 'Link to the canonical course. Reuse only material clearly covered by NPTEL’s CC BY-NC-SA notice.',
+    scope: 'engineering',
   },
   {
     id: 'src-swayam',
@@ -35,6 +58,43 @@ export const OFFICIAL_FREE_SOURCES: OfficialAcademicSource[] = [
     coverage: 'Government of India MOOCs, credit-transfer courses, and open study resources.',
     url: 'https://swayam.gov.in',
     licenseNote: 'Official learning-platform link; course terms apply to each resource.',
+    scope: 'higher-ed',
+  },
+  {
+    id: 'src-vlab',
+    name: 'Virtual Labs (MoE / IITs)',
+    category: 'Open Virtual Laboratories',
+    coverage: 'Interactive browser-based engineering and science lab experiments built by IITs and partner institutes.',
+    url: 'https://www.vlab.co.in',
+    licenseNote: 'Official Ministry of Education initiative; link directly to the lab portal.',
+    scope: 'engineering',
+  },
+  {
+    id: 'src-ndli',
+    name: 'National Digital Library of India',
+    category: 'National Digital Library',
+    coverage: 'Single-window IIT Kharagpur repository spanning school, engineering, science, and management books and papers.',
+    url: 'https://ndl.iitkgp.ac.in',
+    licenseNote: 'Use official NDLI links; individual item licences and access terms apply.',
+    scope: 'all',
+  },
+  {
+    id: 'src-egyankosh',
+    name: 'eGyanKosh (IGNOU)',
+    category: 'Open University Repository',
+    coverage: 'Free self-learning study blocks and textbooks across BCA, MCA, MBA, BBA, B.Com, and B.Sc.',
+    url: 'https://egyankosh.ac.in',
+    licenseNote: 'Official IGNOU repository; follow item-level open-access notices before redistribution.',
+    scope: 'higher-ed',
+  },
+  {
+    id: 'src-epg-pathshala',
+    name: 'e-PG Pathshala',
+    category: 'Postgraduate Open Content',
+    coverage: 'UGC and INFLIBNET curriculum-aligned postgraduate modules across computing, management, and sciences.',
+    url: 'https://epgp.inflibnet.ac.in',
+    licenseNote: 'Official INFLIBNET/UGC portal; link to canonical modules and attribute authors.',
+    scope: 'higher-ed',
   },
   {
     id: 'src-ncert',
@@ -43,6 +103,25 @@ export const OFFICIAL_FREE_SOURCES: OfficialAcademicSource[] = [
     coverage: 'Official school textbooks, exemplar problems, and national curriculum resources.',
     url: 'https://ncert.nic.in/textbook.php',
     licenseNote: 'NCERT copyright applies. StudySphere links only and does not copy, host, or repackage NCERT books.',
+    scope: 'school',
+  },
+  {
+    id: 'src-diksha',
+    name: 'DIKSHA',
+    category: 'Official School Learning Portal',
+    coverage: 'NCERT and state-board digital textbooks, QR-linked lessons, and practice resources for Classes 1–12.',
+    url: 'https://diksha.gov.in',
+    licenseNote: 'Official Government of India / NCERT portal; item-level open licences apply.',
+    scope: 'school',
+  },
+  {
+    id: 'src-cbse-academic',
+    name: 'CBSE Academic',
+    category: 'Official Education Board',
+    coverage: 'Official CBSE curriculum documents, sample question papers, and marking schemes.',
+    url: 'https://cbseacademic.nic.in',
+    licenseNote: 'Official CBSE portal link; StudySphere does not copy or host official question papers.',
+    scope: 'school',
   },
   {
     id: 'src-openstax',
@@ -51,6 +130,7 @@ export const OFFICIAL_FREE_SOURCES: OfficialAcademicSource[] = [
     coverage: 'Free textbooks in mathematics, science, computing, business, and more.',
     url: 'https://openstax.org/subjects',
     licenseNote: 'Check the exact edition. Current guidance generally uses CC BY-NC-SA; attribute, mark changes, and share adaptations alike.',
+    scope: 'all',
   },
   {
     id: 'src-mit-ocw',
@@ -59,6 +139,7 @@ export const OFFICIAL_FREE_SOURCES: OfficialAcademicSource[] = [
     coverage: 'Free syllabi, lecture notes, assignments, exams, and selected videos across university subjects.',
     url: 'https://ocw.mit.edu',
     licenseNote: 'Eligible materials are generally CC BY-NC-SA 4.0; check item-level notices and exclude third-party readings.',
+    scope: 'higher-ed',
   },
   {
     id: 'src-khan',
@@ -67,6 +148,7 @@ export const OFFICIAL_FREE_SOURCES: OfficialAcademicSource[] = [
     coverage: 'Free school and foundational university lessons, exercises, and videos.',
     url: 'https://www.khanacademy.org',
     licenseNote: 'Prefer official links or permitted video embeds. Do not scrape or mirror the platform; item-level licences apply.',
+    scope: 'all',
   },
   {
     id: 'src-saylor',
@@ -75,6 +157,7 @@ export const OFFICIAL_FREE_SOURCES: OfficialAcademicSource[] = [
     coverage: 'Self-paced college-level courses across computing, business, science, and humanities.',
     url: 'https://www.saylor.org/CourseCatalog',
     licenseNote: 'Link to course pages by default; reuse only text with an explicit item-level open licence and attribution.',
+    scope: 'higher-ed',
   },
   {
     id: 'src-openlearn',
@@ -83,6 +166,7 @@ export const OFFICIAL_FREE_SOURCES: OfficialAcademicSource[] = [
     coverage: 'Free short courses and learning materials across computing, science, business, and humanities.',
     url: 'https://www.open.edu/openlearn/',
     licenseNote: 'Use canonical links and check the licence on each item before adapting or redistributing material.',
+    scope: 'higher-ed',
   },
   {
     id: 'src-open-textbook-library',
@@ -91,6 +175,7 @@ export const OFFICIAL_FREE_SOURCES: OfficialAcademicSource[] = [
     coverage: 'Peer-reviewed open textbooks in business, computing, mathematics, science, and social sciences.',
     url: 'https://open.umn.edu/opentextbooks',
     licenseNote: 'Check each book’s licence, attribution requirements, and modification permissions before reuse.',
+    scope: 'higher-ed',
   },
   {
     id: 'src-oer-commons',
@@ -99,6 +184,7 @@ export const OFFICIAL_FREE_SOURCES: OfficialAcademicSource[] = [
     coverage: 'Searchable open educational materials from schools, colleges, and public education projects.',
     url: 'https://oercommons.org/',
     licenseNote: 'Licence terms vary by item. Link to the original resource and follow its attribution and reuse conditions.',
+    scope: 'all',
   },
   {
     id: 'src-freecodecamp',
@@ -107,5 +193,6 @@ export const OFFICIAL_FREE_SOURCES: OfficialAcademicSource[] = [
     coverage: 'Interactive programming, web development, data analysis, and computer science practice.',
     url: 'https://www.freecodecamp.org/learn/',
     licenseNote: 'Use official course links or permitted embeds; do not scrape or mirror lessons without following the project licence.',
+    scope: 'engineering',
   },
 ];

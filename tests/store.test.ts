@@ -78,5 +78,5 @@ test('persists PYQ and contact submissions through the same write queue', async 
 
 after(() => {
   process.chdir(originalCwd);
-  fs.rmSync(testDir, { recursive: true, force: true });
+  fs.rmSync(testDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
 });

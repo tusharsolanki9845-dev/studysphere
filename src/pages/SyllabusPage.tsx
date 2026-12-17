@@ -184,14 +184,16 @@ export function SyllabusPage() {
                 }}
                 className="w-full h-11 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-[#0F172A] dark:text-slate-100 focus:border-[#1D4ED8] dark:focus:border-blue-400 focus:outline-none"
               >
-                {catalog.courses.map((c) => {
-                  const u = catalog.universities.find((uni) => uni.id === c.universityId);
-                  return (
-                    <option key={c.id} value={c.id}>
-                      {u?.shortName} — {c.shortName}
-                    </option>
-                  );
-                })}
+                {catalog.courses
+                  .filter((c) => catalog.subjects.some((s) => s.courseId === c.id))
+                  .map((c) => {
+                    const u = catalog.universities.find((uni) => uni.id === c.universityId);
+                    return (
+                      <option key={c.id} value={c.id}>
+                        {u?.shortName} — {c.shortName}
+                      </option>
+                    );
+                  })}
               </select>
             </div>
 

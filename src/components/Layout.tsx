@@ -366,7 +366,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <OfflineBanner />
 
       {/* Main Content */}
-      <main className={`flex-1 ${dndEnabled ? 'pb-16' : ''}`}>{children}</main>
+      <main className={`flex-1 min-w-0 ${dndEnabled ? 'pb-16' : ''}`}>{children}</main>
 
       {/* Quiet, Structured Footer (hidden in Do Not Disturb mode for serene focus) */}
       {!dndEnabled && (

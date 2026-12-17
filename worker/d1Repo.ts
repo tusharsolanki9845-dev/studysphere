@@ -20,9 +20,9 @@ const CATALOG_TTL_MS = 30_000;
 
 interface Row { json: string }
 
-export class D1Repo implements Repo {
-  private cache: { at: number; catalog: CatalogData } | null = null;
+let catalogCache: { at: number; adsEnabled: boolean; catalog: CatalogData } | null = null;
 
+export class D1Repo implements Repo {
   constructor(private readonly db: D1Database, private readonly adsEnabled: boolean) {}
 
   storageLabel(): string {
@@ -45,7 +45,13 @@ export class D1Repo implements Repo {
   }
 
   async publicCatalog(): Promise<CatalogData> {
-    if (this.cache && Date.now() - this.cache.at < CATALOG_TTL_MS) return this.cache.catalog;
+    if (
+      catalogCache &&
+      catalogCache.adsEnabled === this.adsEnabled &&
+      Date.now() - catalogCache.at < CATALOG_TTL_MS
+    ) {
+      return catalogCache.catalog;
+    }
     const seed = this.seed();
     const [notes, pyqs] = await Promise.all([
       this.rows<StudyNote>("SELECT json FROM items WHERE kind='note' AND status='approved' ORDER BY created_at DESC"),
@@ -57,7 +63,7 @@ export class D1Repo implements Repo {
       notes: [...notes.filter((n) => !known.has(n.id)), ...seed.notes],
       pyqs: [...pyqs.filter((p) => !known.has(p.id)), ...seed.pyqs],
     };
-    this.cache = { at: Date.now(), catalog };
+    catalogCache = { at: Date.now(), adsEnabled: this.adsEnabled, catalog };
     return catalog;
   }
 
@@ -93,7 +99,7 @@ export class D1Repo implements Repo {
       .prepare('UPDATE items SET status = ?, json = ? WHERE id = ?')
       .bind(status, JSON.stringify(item), id)
       .run();
-    this.cache = null;
+    catalogCache = null;
     return true;
   }
 
@@ -109,7 +115,7 @@ export class D1Repo implements Repo {
 
   async remove(kind: ItemKind, id: string): Promise<boolean> {
     const res = await this.db.prepare('DELETE FROM items WHERE id = ? AND kind = ?').bind(id, kind).run();
-    this.cache = null;
+    catalogCache = null;
     return (res.meta?.changes ?? 0) > 0;
   }
 

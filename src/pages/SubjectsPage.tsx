@@ -108,26 +108,35 @@ export function SubjectsPage() {
   return (
     <div>
       <PageHeader
-        hierarchy={{
-          universityId: selectedCourseObj?.universityId ?? 'uni-aktu',
-          courseId: selectedCourseObj?.id ?? 'course-aktu-btech',
-          branchCode: selectedBranchObj?.code ?? null,
-          semester: semester !== 'ALL' ? Number(semester) : null,
-          sectionLabel: !selectedBranchObj && semester === 'ALL' ? 'Subjects' : undefined,
-          onBranchClick:
-            selectedBranchObj && semester !== 'ALL' ? () => setSemester('ALL') : undefined,
-        }}
+        hierarchy={
+          selectedCourseObj || selectedBranchObj || semester !== 'ALL'
+            ? {
+                universityId: selectedCourseObj?.universityId,
+                courseId: selectedCourseObj?.id,
+                branchCode: selectedBranchObj?.code ?? null,
+                semester: semester !== 'ALL' ? Number(semester) : null,
+                sectionLabel: !selectedBranchObj && semester === 'ALL' ? 'Subjects' : undefined,
+                onBranchClick:
+                  selectedBranchObj && semester !== 'ALL' ? () => setSemester('ALL') : undefined,
+              }
+            : undefined
+        }
+        crumbs={
+          !selectedCourseObj && !selectedBranchObj && semester === 'ALL'
+            ? [{ label: 'Home', to: '/' }, { label: 'Subjects' }]
+            : undefined
+        }
         title={
           selectedCourseObj
             ? `${selectedCourseObj.shortName} — Subjects Directory`
             : 'Subjects Directory'
         }
-        description="Browse indexed subjects across AKTU B.Tech, Mumbai University B.E., Anna University B.E., and CBSE Class 12. Every subject includes Unit → Topic syllabi, original notes, and 70-mark exam blueprints."
+        description={`Browse ${catalog.subjects.length} indexed subjects across ${catalog.courses.length} programmes. Every subject includes Unit → Topic syllabi, original notes, and 70-mark exam blueprints.`}
       />
 
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4">
-          <div className="md:col-span-4 relative">
+          <div className="md:col-span-3 relative">
             <Search
               className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
@@ -157,15 +166,17 @@ export function SubjectsPage() {
               aria-label="Filter by course"
               className="w-full h-11 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-[#0F172A] dark:text-slate-100 focus:border-[#1D4ED8] dark:focus:border-blue-400 focus:outline-none"
             >
-              <option value="ALL">All {catalog.courses.length} Courses</option>
-              {catalog.courses.map((c) => {
-                const u = catalog.universities.find((uni) => uni.id === c.universityId);
-                return (
-                  <option key={c.id} value={c.id}>
-                    {u?.shortName} · {c.shortName}
-                  </option>
-                );
-              })}
+              <option value="ALL">All Active Courses</option>
+              {catalog.courses
+                .filter((c) => catalog.subjects.some((s) => s.courseId === c.id))
+                .map((c) => {
+                  const u = catalog.universities.find((uni) => uni.id === c.universityId);
+                  return (
+                    <option key={c.id} value={c.id}>
+                      {u?.shortName} · {c.shortName}
+                    </option>
+                  );
+                })}
             </select>
           </div>
 
@@ -190,7 +201,7 @@ export function SubjectsPage() {
             </select>
           </div>
 
-          <div className="md:col-span-2">
+          <div className="md:col-span-3">
             <select
               value={semester}
               onChange={(e) => {

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Bookmark, CalendarClock, Check, Download, Flame, Layers, Plus, RotateCw, Target, Trash2, Upload } from 'lucide-react';
 import { EmptyState } from '../components/EmptyState';
 import { PageHeader } from '../components/PageHeader';
@@ -215,14 +215,30 @@ function Overview({ log, exams }: { log: StudyLog; exams: Exam[] }) {
       </div>
       <div className={card}>
         <p className="text-sm text-slate-500 dark:text-slate-400">Last 7 days (minutes)</p>
-        <div className="mt-3 flex items-end gap-2 h-28">
-          {week.map((w, i) => (
-            <div key={i} className="flex-1 flex flex-col items-center justify-end h-full gap-1">
-              <div className="w-full rounded-t bg-[#1D4ED8] dark:bg-blue-500" style={{ height: `${(w.min / max) * 100}%`, minHeight: w.min ? 4 : 0 }} title={`${w.min} min`} />
-              <span className="text-[10px] text-slate-500 dark:text-slate-400">{w.label}</span>
+        {week.every((w) => w.min === 0) ? (
+          <div className="mt-3 h-28 flex flex-col justify-end">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
+              No study minutes logged yet — tap <span className="font-mono">+15 min</span> or finish a Focus Timer sprint to start tracking.
+            </p>
+            <div className="flex items-end gap-2">
+              {week.map((w, i) => (
+                <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                  <div className="w-full h-1 rounded-full bg-slate-200 dark:bg-slate-800" />
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400">{w.label}</span>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          </div>
+        ) : (
+          <div className="mt-3 flex items-end gap-2 h-28">
+            {week.map((w, i) => (
+              <div key={i} className="flex-1 flex flex-col items-center justify-end h-full gap-1">
+                <div className="w-full rounded-t bg-[#1D4ED8] dark:bg-blue-500" style={{ height: `${(w.min / max) * 100}%`, minHeight: w.min ? 4 : 0 }} title={`${w.min} min`} />
+                <span className="text-[10px] text-slate-500 dark:text-slate-400">{w.label}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
       <GoalCard log={log} />
       <BackupCard />
@@ -233,8 +249,13 @@ function Overview({ log, exams }: { log: StudyLog; exams: Exam[] }) {
 function Exams({ exams, setExams }: { exams: Exam[]; setExams: (u: Exam[] | ((p: Exam[]) => Exam[])) => void }) {
   const [subject, setSubject] = useState('');
   const [date, setDate] = useState('');
+  const [formErr, setFormErr] = useState('');
   const add = () => {
-    if (!subject.trim() || !date) return;
+    if (!subject.trim() || !date) {
+      setFormErr('Enter both an exam subject/paper and a date.');
+      return;
+    }
+    setFormErr('');
     setExams((p) => [...p, { id: uid(), subject: subject.trim(), date }]);
     setSubject('');
     setDate('');
@@ -242,10 +263,13 @@ function Exams({ exams, setExams }: { exams: Exam[]; setExams: (u: Exam[] | ((p:
   const sorted = [...exams].sort((a, b) => (a.date < b.date ? -1 : 1));
   return (
     <div className="space-y-4">
-      <div className={`${card} flex flex-col sm:flex-row gap-3`}>
-        <input className={input} placeholder="Subject or paper (e.g. BCS301)" value={subject} onChange={(e) => setSubject(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} aria-label="Exam subject" />
-        <input className={`${input} sm:max-w-[190px]`} type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Exam date" />
-        <button type="button" className={btn} onClick={add}><Plus className="w-4 h-4" />Add</button>
+      <div className={`${card} space-y-2`}>
+        <div className="flex flex-col sm:flex-row gap-3">
+          <input className={input} placeholder="Subject or paper (e.g. BCS301)" value={subject} onChange={(e) => { setSubject(e.target.value); if (formErr) setFormErr(''); }} onKeyDown={(e) => e.key === 'Enter' && add()} aria-label="Exam subject" />
+          <input className={`${input} sm:max-w-[190px]`} type="date" value={date} onChange={(e) => { setDate(e.target.value); if (formErr) setFormErr(''); }} aria-label="Exam date" />
+          <button type="button" className={btn} onClick={add}><Plus className="w-4 h-4" />Add</button>
+        </div>
+        {formErr && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{formErr}</p>}
       </div>
       {sorted.length === 0 && <p className="text-sm text-slate-500 dark:text-slate-400">No exams yet.</p>}
       {sorted.map((e) => {
@@ -301,6 +325,7 @@ function Flashcards() {
   const [deck, setDeck] = useState('General');
   const [front, setFront] = useState('');
   const [back, setBack] = useState('');
+  const [cardErr, setCardErr] = useState('');
   const [reviewing, setReviewing] = useState(false);
   const [session, setSession] = useState<string[]>([]);
   const [flipped, setFlipped] = useState(false);
@@ -310,7 +335,11 @@ function Flashcards() {
   const current = cards.find((c) => c.id === session[0]);
 
   const add = () => {
-    if (!front.trim() || !back.trim()) return;
+    if (!front.trim() || !back.trim()) {
+      setCardErr('Enter both a front question/term and a back answer/definition.');
+      return;
+    }
+    setCardErr('');
     setCards((p) => [...p, { id: uid(), deck: deck.trim() || 'General', front: front.trim(), back: back.trim(), known: false, box: 0, due: localDateKey() }]);
     setFront('');
     setBack('');
@@ -365,9 +394,10 @@ function Flashcards() {
       <div className={`${card} space-y-3`}>
         <div className="grid gap-3 sm:grid-cols-[160px_1fr_1fr]">
           <input className={input} value={deck} onChange={(e) => setDeck(e.target.value)} placeholder="Deck" aria-label="Deck name" />
-          <input className={input} value={front} onChange={(e) => setFront(e.target.value)} placeholder="Question / term" aria-label="Front of card" />
-          <input className={input} value={back} onChange={(e) => setBack(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} placeholder="Answer / definition" aria-label="Back of card" />
+          <input className={input} value={front} onChange={(e) => { setFront(e.target.value); if (cardErr) setCardErr(''); }} placeholder="Question / term" aria-label="Front of card" />
+          <input className={input} value={back} onChange={(e) => { setBack(e.target.value); if (cardErr) setCardErr(''); }} onKeyDown={(e) => e.key === 'Enter' && add()} placeholder="Answer / definition" aria-label="Back of card" />
         </div>
+        {cardErr && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{cardErr}</p>}
         <div className="flex flex-wrap gap-3">
           <button type="button" className={btn} onClick={add}><Plus className="w-4 h-4" />Add card</button>
           <button type="button" className={ghost} disabled={!dueCount} onClick={start}>Review {dueCount} due card{dueCount === 1 ? '' : 's'}</button>
@@ -392,11 +422,16 @@ function Flashcards() {
 }
 
 export function MyStudyPage() {
-  const { getParam } = useRouter();
+  const { getParam, search } = useRouter();
   const initial = (TABS.find((t) => t.id === getParam('tab'))?.id ?? 'overview') as TabId;
   const [tab, setTab] = useState<TabId>(initial);
   const [log] = useStored<StudyLog>(KEYS.log, {});
   const [exams, setExams] = useStored<Exam[]>(KEYS.exams, []);
+
+  useEffect(() => {
+    const next = TABS.find((t) => t.id === getParam('tab'))?.id;
+    if (next) setTab(next);
+  }, [search, getParam]);
 
   return (
     <div>

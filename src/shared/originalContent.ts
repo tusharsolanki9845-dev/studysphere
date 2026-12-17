@@ -203,6 +203,33 @@ Operator precedence (highest to lowest): ^ (right-associative) > *, / (left-asso
     publishedAt: '2026-11-22',
   },
   {
+    id: 'note-bcs301-u3',
+    title: 'Unit 3 Study Guide: Searching, Hashing & Sorting Algorithms',
+    subjectCode: 'BCS301',
+    unitNumber: 3,
+    authorName: 'StudySphere Academic Editorial',
+    license: 'Original StudySphere',
+    summary:
+      'Sequential vs binary search, hash table collision handling (chaining and open addressing), and sorting algorithms with time/space/stability trade-offs.',
+    contentMarkdown: `## 1. Searching & Complexity Comparison
+- Linear Search: O(n) worst case, works on unsorted arrays and linked lists.
+- Binary Search: O(log n) worst case, requires sorted random-access collection; mid = low + Math.floor((high - low) / 2) avoids integer overflow.
+
+## 2. Hashing & Collision Resolution
+- Hash Function maps key k to index h(k) = k mod m (prefer prime table size m).
+- Load Factor alpha = n / m; rehash when alpha exceeds threshold (~0.7 for open addressing).
+- Separate Chaining stores colliding keys in linked buckets per slot.
+- Open Addressing probes within the table: Linear Probing (primary clustering), Quadratic Probing (secondary clustering), and Double Hashing h(k, i) = (h1(k) + i * h2(k)) mod m.
+
+## 3. Sorting Trade-offs
+- Merge Sort: O(n log n) guaranteed, stable, requires O(n) auxiliary space.
+- Quick Sort: O(n log n) average, O(n^2) worst case, in-place O(log n) stack, not stable.
+- Heap Sort: O(n log n) worst case, in-place O(1) extra space, not stable.
+- Counting / Radix Sort: O(n + k) / O(d(n + b)) non-comparison sorting for bounded integer or fixed-length keys.`,
+    featured: false,
+    publishedAt: '2026-12-17',
+  },
+  {
     id: 'note-bcs301-u4',
     title: 'Unit 4 Study Guide: Graph Traversals, MST & Shortest Paths',
     subjectCode: 'BCS301',

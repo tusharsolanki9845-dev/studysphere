@@ -80,18 +80,27 @@ export function PyqPage() {
   return (
     <div>
       <PageHeader
-        hierarchy={{
-          universityId: selectedCourseObj?.universityId ?? 'uni-aktu',
-          courseId: selectedCourseObj?.id ?? 'course-aktu-btech',
-          subjectCode: subjectFilter !== 'ALL' ? subjectFilter : null,
-          sectionLabel: 'Previous-Year Papers',
-        }}
+        hierarchy={
+          selectedCourseObj || subjectFilter !== 'ALL'
+            ? {
+                universityId: selectedCourseObj?.universityId,
+                courseId: selectedCourseObj?.id,
+                subjectCode: subjectFilter !== 'ALL' ? subjectFilter : null,
+                sectionLabel: 'Previous-Year Papers',
+              }
+            : undefined
+        }
+        crumbs={
+          !selectedCourseObj && subjectFilter === 'ALL'
+            ? [{ label: 'Home', to: '/' }, { label: 'Previous-Year Papers' }]
+            : undefined
+        }
         title={
           selectedCourseObj
             ? `${selectedCourseObj.shortName} — Exam Blueprints & PYQs`
             : 'Previous-Year Papers & Exam Blueprints'
         }
-        description="Structured 70-mark Section A/B/C exam blueprints covering every indexed subject across AKTU B.Tech, Mumbai University B.E., Anna University B.E., and CBSE Class 12."
+        description={`Structured 70-mark Section A/B/C exam blueprints covering ${catalog.pyqs.length} indexed papers across ${catalog.subjects.length} subjects.`}
         actions={
           <div className="flex flex-wrap items-center gap-2.5">
             {!dndEnabled && (
@@ -149,15 +158,17 @@ export function PyqPage() {
               aria-label="Filter PYQs by course"
               className="w-full h-11 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-[#0F172A] dark:text-slate-100 focus:border-[#1D4ED8] dark:focus:border-blue-400 focus:outline-none"
             >
-              <option value="ALL">All {catalog.courses.length} Courses</option>
-              {catalog.courses.map((c) => {
-                const u = catalog.universities.find((uni) => uni.id === c.universityId);
-                return (
-                  <option key={c.id} value={c.id}>
-                    {u?.shortName} · {c.shortName}
-                  </option>
-                );
-              })}
+              <option value="ALL">All Active Courses</option>
+              {catalog.courses
+                .filter((c) => catalog.subjects.some((s) => s.courseId === c.id))
+                .map((c) => {
+                  const u = catalog.universities.find((uni) => uni.id === c.universityId);
+                  return (
+                    <option key={c.id} value={c.id}>
+                      {u?.shortName} · {c.shortName}
+                    </option>
+                  );
+                })}
             </select>
           </div>
 

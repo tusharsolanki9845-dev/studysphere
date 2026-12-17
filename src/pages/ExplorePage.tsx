@@ -101,6 +101,9 @@ export function ExplorePage() {
     });
   }, [selectedUniId, activeCourse, activeBranch, selectedSemester, activeSubject, updateTrail]);
 
+  const activeUniCount = catalog.universities.filter((u) => u.status === 'active').length;
+  const plannedUniCount = catalog.universities.length - activeUniCount;
+
   return (
     <div>
       <PageHeader
@@ -113,7 +116,7 @@ export function ExplorePage() {
           unitNumber: activeUnit?.unitNumber ?? null,
         }}
         title="Academic Hierarchy Explorer"
-        description="Navigate all 4 institutions through one consistent seven-level structure: University → Course → Branch → Semester → Subject → Unit → Topic."
+        description={`Navigate all ${catalog.universities.length} institutions (${activeUniCount} active, ${plannedUniCount} planned) through one consistent seven-level structure: University → Course → Branch → Semester → Subject → Unit → Topic.`}
       />
 
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
