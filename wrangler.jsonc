@@ -24,5 +24,8 @@
       "enabled": true
     }
   },
-  "vars": { "RETENTION_DAYS": "90" }
+  "vars": {
+    "RETENTION_DAYS": "90",
+    "FRONTEND_ORIGINS": "https://studysphere-44q.pages.dev"
+  }
 }
