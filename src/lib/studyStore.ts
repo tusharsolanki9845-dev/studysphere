@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { studyBackupSchema } from '../shared/validation';
 
 const EVENT = 'studysphere-store';
 
@@ -37,14 +38,16 @@ export function exportBackup(): string {
 
 /** Restores a backup file. Only known keys are written; returns how many were restored. */
 export function importBackup(text: string): number {
-  const parsed = JSON.parse(text) as { format?: string; data?: Record<string, unknown> };
-  if (parsed?.format !== BACKUP_FORMAT || typeof parsed.data !== 'object' || parsed.data === null) {
-    throw new Error('This file is not a StudySphere backup.');
+  const rawJson: unknown = JSON.parse(text);
+  const check = studyBackupSchema.safeParse(rawJson);
+  if (!check.success) {
+    throw new Error(check.error.issues[0]?.message ?? 'This file is not a StudySphere backup.');
   }
+  const { data } = check.data;
   let restored = 0;
   for (const key of BACKUP_KEYS) {
-    if (key in parsed.data) {
-      window.localStorage.setItem(key, JSON.stringify(parsed.data[key]));
+    if (key in data) {
+      window.localStorage.setItem(key, JSON.stringify(data[key]));
       restored++;
     }
   }

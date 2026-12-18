@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Inbox, LogOut, RefreshCw, Trash2, X } from 'lucide-react';
+import { Check, Download, Inbox, LogOut, RefreshCw, Trash2, X } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { api, type ReviewQueue } from '../lib/api';
+import { exportModerationQueueCsv } from '../lib/exportStudyCsv';
 
 const TOKEN_KEY = 'studysphere_admin_token';
 const card = 'rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F172A] p-5';
@@ -102,6 +103,14 @@ export function AdminPage() {
                 {queue ? `${queue.notes.length} notes · ${queue.pyqs.length} papers pending · ${queue.contacts.filter((c) => c.status === 'new').length} new messages` : 'Loading…'}
               </p>
               <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={!queue}
+                  className={`${btn} border-slate-300 dark:border-slate-700`}
+                  onClick={() => queue && exportModerationQueueCsv(queue)}
+                >
+                  <Download className="w-4 h-4" />Export CSV
+                </button>
                 <button type="button" className={`${btn} border-slate-300 dark:border-slate-700`} onClick={() => void load(token)}>
                   <RefreshCw className="w-4 h-4" />Refresh
                 </button>

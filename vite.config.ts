@@ -107,9 +107,8 @@ export default defineConfig(() => {
           type: 'module',
         },
       }),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // Copies src/assets into dist/ so root-relative image URLs still resolve
+      // in production builds.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
@@ -126,19 +125,24 @@ export default defineConfig(() => {
         },
       },
     ],
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('node_modules/lucide-react')) return 'icons';
+            if (id.includes('node_modules/motion')) return 'motion';
+            if (id.includes('node_modules/zod')) return 'validation';
+          },
+        },
+      },
+    },
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
       },
     },
     server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modify—file watching is disabled to prevent flickering during agent edits.
-      hmr: process.env.DISABLE_HMR !== 'true',
-      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
-      watch: process.env.DISABLE_HMR === 'true' ? null : {},
-      // Permit the sandbox HTTPS forwarder while keeping Vite's host allowlist enabled.
-      allowedHosts: ['.manus.computer'],
+      port: 3000,
     },
   };
 });

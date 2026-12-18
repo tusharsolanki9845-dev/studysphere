@@ -3,6 +3,7 @@ import { Bookmark, CalendarClock, Check, Download, Flame, Layers, Plus, RotateCw
 import { EmptyState } from '../components/EmptyState';
 import { PageHeader } from '../components/PageHeader';
 import { useCatalog } from '../lib/catalogContext';
+import { exportStudyLogCsv } from '../lib/exportStudyCsv';
 import { Link, useRouter } from '../lib/router';
 import {
   BOX_INTERVAL_DAYS,
@@ -54,16 +55,17 @@ function GoalCard({ log }: { log: StudyLog }) {
   const [goal, setGoal] = useStored<number>(KEYS.goal, 60);
   const todayMin = log[localDateKey()] ?? 0;
   const pct = Math.min(100, Math.round((todayMin / goal) * 100));
-  const weekMin = Array.from({ length: 7 }, (_, i) => {
+  const weekBars = Array.from({ length: 7 }, (_, i) => {
     const d = new Date();
-    d.setDate(d.getDate() - i);
-    return log[localDateKey(d)] ?? 0;
-  }).reduce((a, b) => a + b, 0);
-  const daysHit = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    return (log[localDateKey(d)] ?? 0) >= goal;
-  }).filter(Boolean).length;
+    d.setDate(d.getDate() - (6 - i));
+    const key = localDateKey(d);
+    const min = log[key] ?? 0;
+    const label = d.toLocaleDateString(undefined, { weekday: 'short' }).slice(0, 2);
+    return { key, label, min, met: min >= goal };
+  });
+  const weekMin = weekBars.reduce((a, b) => a + b.min, 0);
+  const daysHit = weekBars.filter((b) => b.met).length;
+  const maxBar = Math.max(goal, ...weekBars.map((b) => b.min), 1);
   return (
     <div className={`${card} md:col-span-3`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -81,11 +83,44 @@ function GoalCard({ log }: { log: StudyLog }) {
       <p className="mt-2 text-sm">
         {todayMin} / {goal} min today{pct >= 100 ? ' — goal reached!' : ''} · {weekMin} min this week · goal met on {daysHit} of the last 7 days
       </p>
+      <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+        <svg viewBox="0 0 210 56" className="w-full h-14 overflow-visible" role="img" aria-label="7-day study activity chart">
+          <line
+            x1={0}
+            x2={210}
+            y1={Math.round(44 - (goal / maxBar) * 38)}
+            y2={Math.round(44 - (goal / maxBar) * 38)}
+            stroke="currentColor"
+            strokeDasharray="3 3"
+            className="text-slate-300 dark:text-slate-700"
+          />
+          {weekBars.map((bar, idx) => {
+            const h = bar.min === 0 ? 4 : Math.max(6, Math.round((bar.min / maxBar) * 38));
+            return (
+              <g key={bar.key} transform={`translate(${idx * 30}, 0)`}>
+                <rect
+                  x={6}
+                  y={44 - h}
+                  width={18}
+                  height={h}
+                  rx={4}
+                  className={bar.met ? 'fill-emerald-500' : bar.min > 0 ? 'fill-[#1D4ED8]' : 'fill-slate-200 dark:fill-slate-800'}
+                >
+                  <title>{`${bar.key}: ${bar.min} min`}</title>
+                </rect>
+                <text x={15} y={55} textAnchor="middle" className="fill-slate-400 text-[9px] font-mono">
+                  {bar.label}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
     </div>
   );
 }
 
-function BackupCard() {
+function BackupCard({ log }: { log: StudyLog }) {
   const [msg, setMsg] = useState('');
   const download = () => {
     const blob = new Blob([exportBackup()], { type: 'application/json' });
@@ -117,6 +152,7 @@ function BackupCard() {
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button type="button" className={ghost} onClick={download}><Download className="w-4 h-4" />Download backup</button>
+        <button type="button" className={ghost} onClick={() => exportStudyLogCsv(log)}><Download className="w-4 h-4" />Export study CSV</button>
         <label className={`${ghost} cursor-pointer`}>
           <Upload className="w-4 h-4" />Restore from file
           <input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => { restore(e.target.files?.[0]); e.target.value = ''; }} />
@@ -241,7 +277,7 @@ function Overview({ log, exams }: { log: StudyLog; exams: Exam[] }) {
         )}
       </div>
       <GoalCard log={log} />
-      <BackupCard />
+      <BackupCard log={log} />
     </div>
   );
 }
@@ -433,6 +469,18 @@ export function MyStudyPage() {
     if (next) setTab(next);
   }, [search, getParam]);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return;
+      const idx = Number(e.key) - 1;
+      if (Number.isInteger(idx) && idx >= 0 && idx < TABS.length) setTab(TABS[idx].id);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   return (
     <div>
       <PageHeader
@@ -442,13 +490,14 @@ export function MyStudyPage() {
       />
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         <div role="tablist" className="flex flex-wrap gap-2">
-          {TABS.map((t) => {
+          {TABS.map((t, idx) => {
             const Icon = t.icon;
             const on = t.id === tab;
             return (
               <button key={t.id} role="tab" aria-selected={on} type="button" onClick={() => setTab(t.id)}
                 className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium border transition-colors ${on ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]' : 'border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#1D4ED8]'}`}>
                 <Icon className="w-4 h-4" />{t.label}
+                <kbd className={`ml-1 text-[10px] px-1.5 py-0.5 rounded font-mono ${on ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}`}>{idx + 1}</kbd>
               </button>
             );
           })}
