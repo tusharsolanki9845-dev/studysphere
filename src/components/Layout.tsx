@@ -495,6 +495,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       My Study
                     </Link>
                   </li>
+                  <li>
+                    <a
+                      href="https://campustrack-iec.pages.dev"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:text-[#1D4ED8] dark:hover:text-blue-400 transition-colors"
+                    >
+                      Campus Track (Attendance) ↗
+                    </a>
+                  </li>
                 </ul>
               </div>
 
